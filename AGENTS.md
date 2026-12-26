@@ -51,7 +51,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
 ```
 
 - Never store `db` or `auth` in module-level variables. Workers must not reuse connections across requests; Hyperdrive handles pooling.
-- `PRODUCT_IMAGES` (R2) is available as `imagesContext`. To use another binding, such as `JOBS` (queue), add a new context in `app/lib/context.server.ts` and set it in `workers/app.ts`.
+- `PRODUCT_IMAGES` (R2) is available as `imagesContext`. When `CLOUDFLARE_API_TOKEN` is set, `bun run dev` reads and writes the real bucket. Leave it unset for tests and experiments, so they use the local simulation. To use another binding, such as `JOBS` (queue), add a new context in `app/lib/context.server.ts` and set it in `workers/app.ts`.
 - `JOBS` is only a producer binding so far; there is no `queue` handler to process its messages.
 
 ## Routes

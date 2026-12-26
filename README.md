@@ -19,6 +19,10 @@ Open http://localhost:5173/api/health. It should return `{"database":"ok"}`.
 
 If `.env` does not exist yet, copy it from `.env.example` and set `BETTER_AUTH_SECRET`.
 
+Product images are stored in a local simulation of R2 by default. To use the real bucket in
+development, set `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` in `.env`. The token needs
+edit access to Workers R2 Storage and Workers Scripts.
+
 ## Commands
 
 | Command | Purpose |
@@ -46,7 +50,7 @@ If `.env` does not exist yet, copy it from `.env.example` and set `BETTER_AUTH_S
 
 1. Create a Hyperdrive configuration **with caching disabled**, then replace
    `REPLACE_WITH_HYPERDRIVE_ID` in `cloudflare.config.ts` with its ID.
-2. Create the R2 bucket `toko-online-product-images` and the queue `toko-online-jobs`.
+2. Create the R2 bucket `tokoonline` (or change its name in `cloudflare.config.ts`) and the queue `toko-online-jobs`.
 3. Set the Worker secrets `BETTER_AUTH_SECRET` (a new value, not the one in `.env`) and
    `BETTER_AUTH_URL` (the store's address).
 4. Run the production migrations with the matching `DATABASE_URL`.
