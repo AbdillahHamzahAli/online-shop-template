@@ -21,6 +21,7 @@ import {
 import { isUniqueViolation } from "~/lib/db-errors.server";
 import type { ActionResult } from "~/lib/form";
 import { nameAndSlug } from "./categories.server";
+import { lockProduct } from "./lock-product.server";
 
 const PAGE_SIZE = 20;
 
@@ -187,22 +188,6 @@ async function describeWriteError(
     };
   }
   throw error;
-}
-
-type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
-
-/**
- * Locks the product until the transaction ends. Everything that relies on or
- * changes its status or active variants takes this lock first, so that an
- * active product always has an active variant.
- */
-async function lockProduct(tx: Tx, productId: string) {
-  const [row] = await tx
-    .select({ status: product.status })
-    .from(product)
-    .where(eq(product.id, productId))
-    .for("update");
-  return row;
 }
 
 export function setProductStatus(

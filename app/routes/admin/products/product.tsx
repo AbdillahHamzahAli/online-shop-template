@@ -1,6 +1,6 @@
 import { ArrowLeftIcon } from "lucide-react";
 import { data, Link, NavLink, Outlet } from "react-router";
-import { Badge } from "~/components/ui/badge";
+import { ProductStatusBadge } from "~/components/admin/catalog/product-status";
 import { findProduct } from "~/lib/catalog/queries.server";
 import { dbContext } from "~/lib/context.server";
 import { requireUuid } from "~/lib/params.server";
@@ -18,12 +18,6 @@ export function meta({ loaderData }: Route.MetaArgs) {
   return [{ title: `${loaderData?.product.name ?? "Product"} | Admin` }];
 }
 
-const statusBadges = {
-  draft: { label: "Draft", variant: "secondary" },
-  active: { label: "Active", variant: "default" },
-  archived: { label: "Archived", variant: "outline" },
-} as const;
-
 const tabs = [
   { to: ".", label: "Details" },
   { to: "variants", label: "Variants" },
@@ -32,7 +26,6 @@ const tabs = [
 
 export default function Product({ loaderData }: Route.ComponentProps) {
   const { product } = loaderData;
-  const status = statusBadges[product.status];
   return (
     <>
       <div className="flex flex-col items-start gap-2">
@@ -47,7 +40,7 @@ export default function Product({ loaderData }: Route.ComponentProps) {
           <h1 className="min-w-0 text-2xl font-semibold wrap-anywhere">
             {product.name}
           </h1>
-          <Badge variant={status.variant}>{status.label}</Badge>
+          <ProductStatusBadge status={product.status} />
         </div>
       </div>
       <nav aria-label="Product" className="flex gap-1 border-b">

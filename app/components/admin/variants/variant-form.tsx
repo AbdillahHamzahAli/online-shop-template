@@ -10,7 +10,7 @@ import {
   FieldLabel,
 } from "~/components/ui/field";
 import type { AdminVariant } from "~/lib/catalog/variants.server";
-import { formatNumber } from "./format-number";
+import { formatNumber } from "~/lib/format";
 import { TextField } from "./text-field";
 import { useActionFetcher } from "./use-action-fetcher";
 

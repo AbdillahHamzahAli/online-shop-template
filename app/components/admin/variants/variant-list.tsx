@@ -3,7 +3,7 @@ import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
 import type { AdminVariant } from "~/lib/catalog/variants.server";
 import { formatRupiah } from "~/lib/format";
-import { formatNumber } from "./format-number";
+import { formatNumber } from "~/lib/format";
 
 export type VariantAction = "edit" | "stock" | "delete";
 

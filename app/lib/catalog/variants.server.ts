@@ -3,8 +3,8 @@ import type { Db } from "~/db/client.server";
 import { product, productVariant } from "~/db/schema";
 import { isUniqueViolation } from "~/lib/db-errors.server";
 import type { ActionResult } from "~/lib/form";
-
-type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
+import { formatNumber } from "~/lib/format";
+import { lockProduct, type Tx } from "./lock-product.server";
 
 /** Largest value of a PostgreSQL `integer`, the type of stock and weight. */
 export const MAX_INTEGER = 2_147_483_647;
@@ -194,19 +194,6 @@ export async function adjustStock(
   };
 }
 
-/**
- * Every write that depends on the product's status or option names, or on its
- * other variants, takes this lock first. Activating a product does the same.
- */
-async function lockProduct(tx: Tx, productId: string) {
-  const [locked] = await tx
-    .select({ status: product.status, optionNames: product.optionNames })
-    .from(product)
-    .where(eq(product.id, productId))
-    .for("update");
-  return locked;
-}
-
 function isVariant(productId: string, variantId: string) {
   return and(
     eq(productVariant.id, variantId),
@@ -238,8 +225,6 @@ function isLastActive(
     !variants.some((v) => v.isActive && v.id !== variant.id)
   );
 }
-
-const formatNumber = (value: number) => value.toLocaleString("id-ID");
 
 const sameText = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 

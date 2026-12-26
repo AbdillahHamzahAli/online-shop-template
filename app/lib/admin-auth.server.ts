@@ -1,4 +1,5 @@
 import { data, type MiddlewareFunction, redirect } from "react-router";
+import { hasAdminRole } from "./auth.server";
 import { adminContext, authContext } from "./context.server";
 
 /**
@@ -26,8 +27,3 @@ export const requireAdmin: MiddlewareFunction<Response> = async ({
   }
   context.set(adminContext, session.user);
 };
-
-/** Better Auth stores several roles as one comma-separated string. */
-function hasAdminRole(role: string | null | undefined): boolean {
-  return role?.split(",").some((r) => r.trim() === "admin") ?? false;
-}
