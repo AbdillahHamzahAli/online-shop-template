@@ -201,6 +201,8 @@ export const cartItem = pgTable(
       .notNull()
       .references(() => productVariant.id, { onDelete: "cascade" }),
     quantity: integer("quantity").notNull(),
+    /** Price the shopper last saw for this item, to point out a change. */
+    seenPrice: rupiah("seen_price").notNull(),
     ...timestamps(),
   },
   (t) => [
