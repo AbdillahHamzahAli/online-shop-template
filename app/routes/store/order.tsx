@@ -15,8 +15,12 @@ export async function loader({ params, context }: Route.LoaderArgs) {
   const orderId = requireUuid(params.orderId);
   const order = await findOrder(context.get(dbContext), orderId);
   if (!order) throw data(null, { status: 404 });
-  const { storeUrl } = context.get(configContext);
-  return { order, link: `${storeUrl}/pesanan/${order.id}` };
+  const { storeUrl, doku } = context.get(configContext);
+  return {
+    order,
+    link: `${storeUrl}/pesanan/${order.id}`,
+    isPaymentOpen: doku !== null,
+  };
 }
 
 export function headers() {
@@ -49,7 +53,7 @@ const statusAdvice: Record<OrderStatus, string | null> = {
 };
 
 export default function Order({ loaderData }: Route.ComponentProps) {
-  const { order, link } = loaderData;
+  const { order, link, isPaymentOpen } = loaderData;
   const advice = statusAdvice[order.status];
   return (
     <div className="mx-auto flex w-full max-w-7xl flex-col gap-12 px-4 pt-12 md:px-8 md:pt-16">
@@ -64,7 +68,9 @@ export default function Order({ loaderData }: Route.ComponentProps) {
           {advice && <p>{advice}</p>}
         </div>
       </div>
-      {order.status === "pending_payment" && <PaymentPanel order={order} />}
+      {order.status === "pending_payment" && (
+        <PaymentPanel order={order} isPaymentOpen={isPaymentOpen} />
+      )}
       {order.trackingNumber && <ShipmentPanel order={order} />}
       <SaveLink link={link} />
       <div className="grid items-start gap-x-16 gap-y-12 lg:grid-cols-[minmax(0,1fr)_24rem]">

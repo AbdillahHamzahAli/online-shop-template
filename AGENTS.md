@@ -136,6 +136,12 @@ Payment code is in `app/lib/payments/`. Documentation: https://developers.doku.c
 - Read the catalog through `app/lib/catalog/storefront.server.ts`. It only returns active products and active variants, so drafts never reach shoppers.
 - The chosen variant is in the URL as `?varian=<sku>`.
 - The design is pure black and white, set by `.store` in `app/app.css`; only product photos bring color. Put `dark` on a black section to invert its tokens. Headings use `font-stretch-expanded`.
+- Change a cart only through `app/lib/cart/cart.server.ts`; every change calls `lockCart` first, and so does `placeOrder`. Read its ID with `readCartId`.
+- The store layout loads again only after a form that is not GET, which keeps the cart count right.
+- Wrap `clientLoader` and `clientAction` in `keepPageWhenOffline`, so a lost connection does not replace a half-filled form with the error page.
+- `placeOrder` (`app/lib/checkout/place-order.server.ts`) is the only place that creates orders. It calls RajaOngkir before the transaction, never inside it. The same `orderId` always gives the same order.
+- Use `searchDestinations` and `findRates` (`app/lib/shipping/rates.server.ts`), which cache answers. Service names can contain `:`, `<`, and `>`.
+- `checkVoucher` only looks; `applyVoucher` locks and counts a use.
 
 ## UI
 
