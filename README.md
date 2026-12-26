@@ -1,13 +1,13 @@
 # Toko Online
 
-React Router v8 di Cloudflare Workers, database Neon (PostgreSQL) lewat Hyperdrive.
+An online store built with React Router v8 on Cloudflare Workers, with a Neon (PostgreSQL) database through Hyperdrive.
 
-## Mulai development
+## Getting started
 
-1. Buat project di Neon, region **Singapore**.
-2. Salin connection string **direct** (matikan opsi connection pooling) ke
-   `CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE` di `.env`.
-3. Jalankan:
+1. Create a Neon project in the **Singapore** region.
+2. Copy the **direct** connection string (turn connection pooling off) into
+   `CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE` in `.env`.
+3. Run:
 
 ```bash
 bun install
@@ -15,37 +15,37 @@ bun run db:migrate
 bun run dev
 ```
 
-Buka http://localhost:5173/api/health. Hasilnya harus `{"database":"ok"}`.
+Open http://localhost:5173/api/health. It should return `{"database":"ok"}`.
 
-Kalau `.env` belum ada, salin dari `.env.example` dan isi `BETTER_AUTH_SECRET`.
+If `.env` does not exist yet, copy it from `.env.example` and set `BETTER_AUTH_SECRET`.
 
-## Perintah
+## Commands
 
-| Perintah | Fungsi |
+| Command | Purpose |
 |---|---|
-| `bun run dev` | Server development di runtime Workers |
-| `bun run typecheck` | Cek tipe TypeScript |
-| `bun run test` | Jalankan Vitest |
-| `bun run db:generate` | Buat file migrasi setelah skema berubah |
-| `bun run db:migrate` | Terapkan migrasi ke database |
-| `bun run db:studio` | Lihat isi database |
-| `bun run auth:generate` | Perbarui `app/db/auth-schema.ts` setelah plugin auth berubah |
-| `bunx shadcn add <nama>` | Tambah komponen UI |
+| `bun run dev` | Development server on the Workers runtime |
+| `bun run typecheck` | Check TypeScript types |
+| `bun run test` | Run Vitest |
+| `bun run db:generate` | Create a migration after a schema change |
+| `bun run db:migrate` | Apply migrations to the database |
+| `bun run db:studio` | Browse the database |
+| `bun run auth:generate` | Update `app/db/auth-schema.ts` after auth plugins change |
+| `bunx shadcn add <name>` | Add a UI component |
 
-## Struktur
+## Structure
 
-- `app/db/`: skema dan koneksi database
-- `app/lib/auth.server.ts`: konfigurasi login dan role
-- `app/routes/`: halaman dan API; daftarkan di `app/routes.ts`
-- `workers/app.ts`: pintu masuk Worker
-- `cloudflare.config.ts`: binding database, gambar, queue, dan secret
+- `app/db/`: database schema and connection
+- `app/lib/auth.server.ts`: login and role configuration
+- `app/routes/`: pages and API; register them in `app/routes.ts`
+- `workers/app.ts`: Worker entry point
+- `cloudflare.config.ts`: database, image, queue, and secret bindings
 
-## Sebelum deploy
+## Before deploying
 
-1. Buat konfigurasi Hyperdrive **dengan cache mati**, lalu ganti
-   `GANTI_DENGAN_ID_HYPERDRIVE` di `cloudflare.config.ts` dengan ID-nya.
-2. Siapkan bucket R2 `toko-online-product-images` dan queue `toko-online-jobs`.
-3. Isi secret `BETTER_AUTH_SECRET` (nilai baru, bukan dari `.env`) dan
-   `BETTER_AUTH_URL` (alamat toko) di Worker.
-4. Jalankan migrasi produksi dengan `DATABASE_URL` yang sesuai.
+1. Create a Hyperdrive configuration **with caching disabled**, then replace
+   `REPLACE_WITH_HYPERDRIVE_ID` in `cloudflare.config.ts` with its ID.
+2. Create the R2 bucket `toko-online-product-images` and the queue `toko-online-jobs`.
+3. Set the Worker secrets `BETTER_AUTH_SECRET` (a new value, not the one in `.env`) and
+   `BETTER_AUTH_URL` (the store's address).
+4. Run the production migrations with the matching `DATABASE_URL`.
 5. `bun run deploy`

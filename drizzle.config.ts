@@ -1,6 +1,6 @@
 import { defineConfig } from "drizzle-kit";
 
-// DATABASE_URL menang, supaya migrasi produksi bisa memakai URL lain.
+// DATABASE_URL takes precedence so production migrations can use another URL.
 const url =
   process.env.DATABASE_URL ||
   process.env.CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE;

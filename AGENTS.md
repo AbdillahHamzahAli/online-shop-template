@@ -1,40 +1,44 @@
 # Toko Online
 
-Toko online full-stack: React Router v8 (Framework Mode, SSR) di Cloudflare Workers, database Neon PostgreSQL lewat Hyperdrive. Setup awal dan langkah deploy ada di `README.md`.
+Full-stack online store: React Router v8 (Framework Mode, SSR) on Cloudflare Workers, with a Neon PostgreSQL database through Hyperdrive. Initial setup and deploy steps are in `README.md`.
+
+## Language
+
+Write everything in the repository in English: identifiers, comments, log messages, tests, documentation, and commit messages. Text shown to shoppers is the exception: it is in Indonesian (`<html lang="id">`).
 
 ## Stack
 
-| Bagian | Teknologi |
+| Area | Technology |
 |---|---|
-| Package manager | Bun (`bun.lock`); jangan pakai npm, pnpm, atau yarn |
+| Package manager | Bun (`bun.lock`); do not use npm, pnpm, or yarn |
 | Framework | React Router 8, React 19, Vite 8, TypeScript 5.9 strict |
-| Runtime dan deploy | Cloudflare Workers lewat CLI `cf`, bukan `wrangler` |
-| Database | PostgreSQL, Drizzle ORM 0.45, driver `pg` |
-| Auth | Better Auth 1.7: email dan password, plugin `admin` |
-| UI | Tailwind CSS 4, shadcn/ui gaya `base-nova` di atas Base UI, ikon Lucide |
-| Test | Vitest 5 |
+| Runtime and deploy | Cloudflare Workers through the `cf` CLI, not `wrangler` |
+| Database | PostgreSQL, Drizzle ORM 0.45, `pg` driver |
+| Auth | Better Auth 1.7: email and password, `admin` plugin |
+| UI | Tailwind CSS 4, shadcn/ui `base-nova` style on Base UI, Lucide icons |
+| Tests | Vitest 5 |
 
-Zod 4 (validasi) dan TanStack Table 9 (tabel) sudah terpasang tetapi belum dipakai. Pakai keduanya sebelum menambah library sejenis.
+Zod 4 (validation) and TanStack Table 9 (tables) are installed but not used yet. Use them before adding similar libraries.
 
-## Perintah
+## Commands
 
 ```bash
-bun run dev            # server development di runtime Workers, port 5173
-bun run typecheck      # generate tipe Cloudflare dan route, lalu tsc
-bun run test           # semua test
-bun run test <path>    # satu file test
+bun run dev            # development server on the Workers runtime, port 5173
+bun run typecheck      # generate Cloudflare and route types, then run tsc
+bun run test           # all tests
+bun run test <path>    # a single test file
 bun run build
-bun run db:generate    # buat migrasi dari perubahan skema
-bun run db:migrate     # terapkan migrasi
-bun run auth:generate  # perbarui app/db/auth-schema.ts
-bunx shadcn add <nama> # tambah komponen UI
+bun run db:generate    # create a migration from schema changes
+bun run db:migrate     # apply migrations
+bun run auth:generate  # update app/db/auth-schema.ts
+bunx shadcn add <name> # add a UI component
 ```
 
-Setelah mengubah kode, jalankan `bun run typecheck` dan `bun run test`. Belum ada linter atau formatter.
+After changing code, run `bun run typecheck` and `bun run test`. There is no linter or formatter yet.
 
-## Alur request
+## Request flow
 
-`workers/app.ts` membuat client database dan instance auth untuk setiap request, lalu menaruhnya di `RouterContextProvider`. Loader dan action mengambilnya dari context:
+`workers/app.ts` creates a database client and an auth instance for every request and puts them in a `RouterContextProvider`. Loaders and actions read them from the context:
 
 ```ts
 import { authContext, dbContext } from "~/lib/context.server";
@@ -45,49 +49,79 @@ export async function loader({ request, context }: Route.LoaderArgs) {
 }
 ```
 
-- Jangan menyimpan `db` atau `auth` di variabel level modul. Workers tidak boleh memakai ulang koneksi antar request; pooling dikerjakan Hyperdrive.
-- `workers/app.ts` belum meneruskan `env` ke context. Untuk memakai `PRODUCT_IMAGES` (R2) atau `JOBS` (queue) di route, tambahkan context baru di `app/lib/context.server.ts` dan isi di `workers/app.ts`.
-- `JOBS` baru berupa binding pengirim; belum ada handler `queue` yang memproses pesannya.
+- Never store `db` or `auth` in module-level variables. Workers must not reuse connections across requests; Hyperdrive handles pooling.
+- `workers/app.ts` does not pass `env` to the context yet. To use `PRODUCT_IMAGES` (R2) or `JOBS` (queue) in a route, add a new context in `app/lib/context.server.ts` and set it in `workers/app.ts`.
+- `JOBS` is only a producer binding so far; there is no `queue` handler to process its messages.
 
-## Route
+## Routes
 
-- Setiap route harus didaftarkan di `app/routes.ts`. File baru di `app/routes/` tidak terbaca otomatis.
-- Impor tipe dari `./+types/<nama-file>`. Kalau tipenya belum ada, jalankan `bun run typecheck`.
-- Kode khusus server memakai akhiran `.server.ts` supaya tidak masuk bundle browser.
-- Impor dari `app/` memakai alias `~/`.
-- Sebelum memakai API React Router, baca `.agents/skills/react-router/SKILL.md` dan dokumentasi versi terpasang di `node_modules/react-router/docs/`.
+- Every route must be registered in `app/routes.ts`. New files in `app/routes/` are not picked up automatically.
+- Import types from `./+types/<file-name>`. If the types do not exist yet, run `bun run typecheck`.
+- Server-only code uses the `.server.ts` suffix so it stays out of the browser bundle.
+- Use the `~/` alias for imports from `app/`.
+- Before using a React Router API, read `.agents/skills/react-router/SKILL.md` and the docs for the installed version in `node_modules/react-router/docs/`.
 
 ## Database
 
-- `app/db/schema.ts` adalah pintu masuk skema untuk Drizzle dan Better Auth. Tabel baru harus diekspor dari sana.
-- `app/db/auth-schema.ts` adalah hasil generate; jangan diedit manual. Ubah plugin di `app/lib/auth.server.ts`, lalu jalankan `auth:generate`, `db:generate`, dan `db:migrate` berurutan.
-- Jangan mengubah migrasi di `drizzle/` yang sudah diterapkan. Buat migrasi baru.
-- `drizzle.config.ts` mendahulukan `DATABASE_URL` daripada URL lokal. Kalau variabel itu terisi, `db:migrate` dan `db:studio` mengenai database tersebut, yang bisa jadi produksi.
-- Cache Hyperdrive harus mati supaya stok dan harga tidak basi.
+- `app/db/schema.ts` is the schema entry point for Drizzle and Better Auth. New tables must be exported from it.
+- Store tables live in `app/db/shop-schema.ts`.
+- `app/db/auth-schema.ts` is generated; do not edit it by hand. Change the plugins in `app/lib/auth.server.ts`, then run `auth:generate`, `db:generate`, and `db:migrate` in that order.
+- Never change a migration in `drizzle/` that has already been applied. Create a new one.
+- `drizzle.config.ts` prefers `DATABASE_URL` over the local URL. When that variable is set, `db:migrate` and `db:studio` act on that database, which may be production.
+- Hyperdrive caching must stay disabled so stock and prices are never stale.
+
+### Store data rules
+
+- Money is stored as whole rupiah, without decimals.
+- Price and stock live in `product_variant`. A product without options still has one variant with `options` set to `{}`.
+- Option display order comes from `product.option_names`, because `jsonb` does not preserve key order.
+- Decrease stock with a single `UPDATE ... WHERE stock >= quantity` in the same transaction that creates the order. Restore stock exactly once when an order expires or is cancelled.
+- Guests can check out without an account. `cart.user_id` and `order.user_id` are null for guests, and the guest cart ID is kept in a signed cookie. Merge the carts on login.
+- Guests open their order through a link containing `order.id` (a random UUID). Never grant access based on `order_number` or email alone.
+- Product discounts: `price` is the selling price and `compare_at_price` the strikethrough price. Discount codes: `voucher`, at most one per order.
+- Recalculate prices, vouchers, and totals on the server at checkout. `total = subtotal - discount + shipping_cost`.
+- Increase `voucher.used_count` in the same transaction that creates the order, and decrease it if the order expires or is cancelled. Per-customer limits are counted by `order.customer_email`, which must be lowercase.
+- An order with a total of 0 does not create a `payment`; mark it as paid right away.
+- `order` and `order_item` store copies of the address, product name, and price. Never read current prices for past orders.
+
+## Payments (DOKU Checkout)
+
+The integration does not exist yet; only the `payment`, `payment_notification`, and `refund` tables do. Documentation: https://developers.doku.com/llms.txt
+
+- Only mark an order as paid from a DOKU server notification with a valid signature and a matching amount, never from the browser redirect.
+- Verify the signature against the raw body, before parsing the JSON.
+- Ignore `transaction.status` `FAILED`: in Checkout, buyers can still try another method.
+- Notifications can arrive more than once. Save `Request-Id` to `payment_notification` with `onConflictDoNothing`, and make status changes safe to repeat.
+- `invoice_number` is at most 30 characters, letters and digits only. Create a new one for every `payment` row.
+- If `line_items` are sent, their sum must equal `order.amount`, including shipping and discounts.
+- Before processing a refund, add its amount to `payment.refunded_amount` in the same transaction that creates the `refund` row; the database rejects amounts above the payment. Subtract it again if the refund fails.
+- `online` refunds may not be available for every method. Virtual Account and convenience store payments need the buyer's bank account (`bank_transfer`).
+- Only admins may create refunds, and bank account numbers must never be logged.
+- `expired_date` from DOKU is in WIB, UTC+7 (`yyyyMMddHHmmss`), while `Request-Timestamp` is in UTC.
 
 ## Auth
 
-- `/api/auth/*` ditangani Better Auth. Di browser, pakai `authClient` dari `~/lib/auth-client`.
-- Periksa sesi dan `role` di loader dan action. Menyembunyikan elemen UI bukan pengamanan.
+- Better Auth handles `/api/auth/*`. In the browser, use `authClient` from `~/lib/auth-client`.
+- Check the session and `role` in loaders and actions. Hiding UI elements is not access control.
 
 ## UI
 
-- Teks antarmuka dan komentar kode memakai bahasa Indonesia (`<html lang="id">`). Halaman home, `app/welcome/`, dan teks `ErrorBoundary` masih bawaan template.
-- Komponen shadcn di sini memakai Base UI, bukan Radix. Jangan menyalin contoh yang memakai `asChild` atau `@radix-ui/*`.
-- Pakai token warna dari `app/app.css` (`bg-primary`, `text-muted-foreground`), bukan warna langsung seperti `bg-blue-500`.
-- Tailwind 4 dikonfigurasi di `app/app.css`; tidak ada `tailwind.config`.
+- The home page, `app/welcome/`, and the `ErrorBoundary` text are still the template defaults.
+- The shadcn components here use Base UI, not Radix. Do not copy examples that use `asChild` or `@radix-ui/*`.
+- Use the color tokens from `app/app.css` (`bg-primary`, `text-muted-foreground`), not raw colors such as `bg-blue-500`.
+- Tailwind 4 is configured in `app/app.css`; there is no `tailwind.config`.
 
-## Test
+## Tests
 
-Letakkan test di `app/**/*.test.ts` atau `.test.tsx`. Vitest berjalan di Node, bukan runtime Workers, jadi binding Cloudflare tidak tersedia dan harus diganti tiruan.
+Put tests in `app/**/*.test.ts` or `.test.tsx`. Vitest runs on Node, not the Workers runtime, so Cloudflare bindings are unavailable and must be mocked.
 
 ## Cloudflare
 
-- Binding dan secret dideklarasikan di `cloudflare.config.ts`; proyek ini tidak memakai `wrangler.toml` atau `wrangler.jsonc`. Tipe `Env` diturunkan dari file itu.
-- Cari perintah dengan `bunx cf cli search "<tugas>"` dan dokumentasi dengan `bunx cf docs search "<pertanyaan>"`. Jangan memasukkan nama, domain, ID, atau token ke kueri.
-- Jangan menjalankan `bun run deploy` atau migrasi produksi tanpa diminta.
+- Bindings and secrets are declared in `cloudflare.config.ts`; this project does not use `wrangler.toml` or `wrangler.jsonc`. The `Env` type is derived from that file.
+- Find commands with `bunx cf cli search "<task>"` and documentation with `bunx cf docs search "<question>"`. Never include names, domains, IDs, or tokens in the queries.
+- Do not run `bun run deploy` or production migrations unless asked.
 
-## Jangan diedit atau di-commit
+## Do not edit or commit
 
-- `.env` berisi secret. Variabel baru ditambahkan ke `.env.example` tanpa nilai asli.
-- `.react-router/` dan `.cloudflare/` adalah hasil generate. `.cloudflare/output` berisi hasil build.
+- `.env` contains secrets. Add new variables to `.env.example` without real values.
+- `.react-router/` and `.cloudflare/` are generated. `.cloudflare/output` holds the build output.

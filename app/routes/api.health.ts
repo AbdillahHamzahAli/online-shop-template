@@ -7,7 +7,7 @@ export async function loader({ context }: Route.LoaderArgs) {
     await context.get(dbContext).execute(sql`select 1`);
     return Response.json({ database: "ok" });
   } catch (error) {
-    console.error("Health check database gagal", error);
+    console.error("Database health check failed", error);
     return Response.json({ database: "error" }, { status: 503 });
   }
 }

@@ -13,8 +13,8 @@ export default defineConfig({
       issues: { enabled: true },
     },
     env: {
-      // Buat dengan caching mati, supaya stok dan harga tidak basi (lihat README).
-      HYPERDRIVE: bindings.hyperdrive({ id: "GANTI_DENGAN_ID_HYPERDRIVE" }),
+      // Create it with caching disabled so stock and prices are never stale (see README).
+      HYPERDRIVE: bindings.hyperdrive({ id: "REPLACE_WITH_HYPERDRIVE_ID" }),
       PRODUCT_IMAGES: bindings.r2({ name: "toko-online-product-images" }),
       JOBS: bindings.queue({ name: "toko-online-jobs" }),
       BETTER_AUTH_SECRET: bindings.secret(),

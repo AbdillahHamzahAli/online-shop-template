@@ -1,9 +1,9 @@
-// Hanya untuk `bun run auth:generate`; tidak ikut di-deploy.
+// Only used by `bun run auth:generate`; never deployed.
 import type { Db } from "../app/db/client.server";
 import { createAuth } from "../app/lib/auth.server";
 
 export const auth = createAuth({
   db: {} as Db,
-  secret: "hanya-untuk-generate-skema-bukan-rahasia",
+  secret: "schema-generation-only-not-a-real-secret",
   baseURL: "http://localhost:5173",
 });

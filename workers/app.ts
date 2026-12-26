@@ -10,7 +10,7 @@ const requestHandler = createRequestHandler(
 
 export default {
   async fetch(request, env) {
-    // Koneksi database baru dibuka saat query pertama dijalankan.
+    // The database connection is only opened when the first query runs.
     const db = createDb(env.HYPERDRIVE.connectionString);
     const context = new RouterContextProvider();
     context.set(dbContext, db);
