@@ -29,6 +29,8 @@ If `.env` does not exist yet, copy it from `.env.example` and set `BETTER_AUTH_S
 | `bun run db:generate` | Create a migration after a schema change |
 | `bun run db:migrate` | Apply migrations to the database |
 | `bun run db:studio` | Browse the database |
+| `bun run db:local [port]` | Throwaway in-memory database for development, already migrated |
+| `bun run admin:create` | Create the first admin account |
 | `bun run auth:generate` | Update `app/db/auth-schema.ts` after auth plugins change |
 | `bunx shadcn add <name>` | Add a UI component |
 

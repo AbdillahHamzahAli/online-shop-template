@@ -4,7 +4,7 @@ Full-stack online store: React Router v8 (Framework Mode, SSR) on Cloudflare Wor
 
 ## Language
 
-Write everything in the repository in English: identifiers, comments, log messages, tests, documentation, and commit messages. Text shown to shoppers is the exception: it is in Indonesian (`<html lang="id">`).
+Write everything in the repository in English: identifiers, comments, log messages, tests, documentation, and commit messages. Text shown to shoppers is the exception: it is in Indonesian (`<html lang="id">`). The admin area is in English.
 
 ## Stack
 
@@ -18,7 +18,7 @@ Write everything in the repository in English: identifiers, comments, log messag
 | UI | Tailwind CSS 4, shadcn/ui `base-nova` style on Base UI, Lucide icons |
 | Tests | Vitest 5 |
 
-Zod 4 (validation) and TanStack Table 9 (tables) are installed but not used yet. Use them before adding similar libraries.
+Zod 4 validates forms. TanStack Table 9 (tables) is installed but not used yet. Use them before adding similar libraries.
 
 ## Commands
 
@@ -30,6 +30,7 @@ bun run test <path>    # a single test file
 bun run build
 bun run db:generate    # create a migration from schema changes
 bun run db:migrate     # apply migrations
+bun run db:local 54329 # throwaway in-memory database on this port, already migrated
 bun run auth:generate  # update app/db/auth-schema.ts
 bunx shadcn add <name> # add a UI component
 ```
@@ -50,7 +51,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
 ```
 
 - Never store `db` or `auth` in module-level variables. Workers must not reuse connections across requests; Hyperdrive handles pooling.
-- `workers/app.ts` does not pass `env` to the context yet. To use `PRODUCT_IMAGES` (R2) or `JOBS` (queue) in a route, add a new context in `app/lib/context.server.ts` and set it in `workers/app.ts`.
+- `PRODUCT_IMAGES` (R2) is available as `imagesContext`. To use another binding, such as `JOBS` (queue), add a new context in `app/lib/context.server.ts` and set it in `workers/app.ts`.
 - `JOBS` is only a producer binding so far; there is no `queue` handler to process its messages.
 
 ## Routes
@@ -104,16 +105,28 @@ The integration does not exist yet; only the `payment`, `payment_notification`, 
 - Better Auth handles `/api/auth/*`. In the browser, use `authClient` from `~/lib/auth-client`.
 - Check the session and `role` in loaders and actions. Hiding UI elements is not access control.
 
+## Admin
+
+- `requireAdmin` in `routes/admin/layout.tsx` guards every page and action below `/admin`. Add new admin pages as children of that route in `app/routes.ts`; only `/admin/login` is outside it. Keep the layout's `loader`: without it, client navigations could skip the guard. Read the signed-in admin from `adminContext`.
+- Routes stay thin: parse the form, call one function, return the result. Rules and queries live in `app/lib/catalog/*.server.ts` as plain functions that take `db` first.
+- Validate forms with `parseForm(schema, formData)` and return an `ActionResult` (`app/lib/form.ts`). Expected failures are returned, not thrown.
+- Do not check for duplicates before writing. Catch the error and use `isUniqueViolation(error, constraintName)`.
+- Child routes of a product read it with `useProduct()` from `~/lib/use-product`.
+- Show a toast with `toast.add({ title, type: "success" })` from `~/components/ui/toast`.
+
 ## UI
 
 - The home page, `app/welcome/`, and the `ErrorBoundary` text are still the template defaults.
 - The shadcn components here use Base UI, not Radix. Do not copy examples that use `asChild` or `@radix-ui/*`.
+- For a link that looks like a button, use `<Link className={cn(buttonVariants({ variant }))}>`. Without `cn`, conflicting classes are not merged.
 - Use the color tokens from `app/app.css` (`bg-primary`, `text-muted-foreground`), not raw colors such as `bg-blue-500`.
 - Tailwind 4 is configured in `app/app.css`; there is no `tailwind.config`.
 
 ## Tests
 
 Put tests in `app/**/*.test.ts` or `.test.tsx`. Vitest runs on Node, not the Workers runtime, so Cloudflare bindings are unavailable and must be mocked.
+
+For code that uses the database, `createTestDb()` from `~/test/db.server` returns an empty, migrated, in-memory PostgreSQL (PGlite) typed as `Db`. It is one connection, as is `db:local`: inside `db.transaction`, use only `tx`, because a query on `db` would wait forever.
 
 ## Cloudflare
 
