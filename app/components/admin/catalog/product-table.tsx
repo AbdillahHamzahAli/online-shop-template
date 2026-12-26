@@ -90,7 +90,8 @@ function NoActiveVariants() {
 }
 
 function ProductThumbnail({ imageKey }: { imageKey: string | undefined }) {
-  const className = "size-10 rounded-md bg-muted";
+  // Images may shrink to nothing in a table column without `max-w-none`.
+  const className = "size-10 max-w-none rounded-md bg-muted";
   return imageKey ? (
     <img
       src={`/images/${imageKey}`}

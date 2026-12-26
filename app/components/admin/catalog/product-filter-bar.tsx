@@ -89,7 +89,7 @@ export function ProductFilterBar({
         <NativeSelect
           name="status"
           aria-label="Status"
-          className="flex-1"
+          className="flex-1 sm:w-36 sm:flex-none"
           value={draft.status ?? ""}
           onChange={(event) =>
             apply({
@@ -109,7 +109,7 @@ export function ProductFilterBar({
         <NativeSelect
           name="category"
           aria-label="Category"
-          className="min-w-0 flex-1 sm:max-w-48"
+          className="min-w-0 flex-1 sm:w-48 sm:flex-none"
           value={draft.category ?? ""}
           onChange={(event) =>
             apply({ category: event.target.value || undefined })
