@@ -111,6 +111,7 @@ The integration does not exist yet; only the `payment`, `payment_notification`, 
 - Routes stay thin: parse the form, call one function, return the result. Rules and queries live in `app/lib/catalog/*.server.ts` as plain functions that take `db` first.
 - Validate forms with `parseForm(schema, formData)` and return an `ActionResult` (`app/lib/form.ts`). Expected failures are returned, not thrown.
 - Do not check for duplicates before writing. Catch the error and use `isUniqueViolation(error, constraintName)`.
+- Call `lockProduct(tx, productId)` first in every transaction that depends on or changes a product's status, option names, set of variants, or image order. It keeps an active variant on every active product.
 - Child routes of a product read it with `useProduct()` from `~/lib/use-product`.
 - Show a toast with `toast.add({ title, type: "success" })` from `~/components/ui/toast`.
 
