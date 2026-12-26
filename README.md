@@ -23,6 +23,11 @@ Product images are stored in a local simulation of R2 by default. To use the rea
 development, set `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` in `.env`. The token needs
 edit access to Workers R2 Storage and Workers Scripts.
 
+Checkout needs a RajaOngkir key, and payments need DOKU keys. `.env.example` lists the variables.
+DOKU cannot send notifications to `localhost`, so use `bun run fake:doku` to try payments in
+development. Open http://localhost:5173/cdn-cgi/local/scheduled to expire unpaid orders right away;
+in production this happens every 10 minutes.
+
 ## Commands
 
 | Command | Purpose |
@@ -34,6 +39,8 @@ edit access to Workers R2 Storage and Workers Scripts.
 | `bun run db:migrate` | Apply migrations to the database |
 | `bun run db:studio` | Browse the database |
 | `bun run db:local [port]` | Throwaway in-memory database for development, already migrated |
+| `bun run fake:rajaongkir [port]` | Stand-in for RajaOngkir, for development without a key |
+| `bun run fake:doku [port]` | Stand-in for DOKU Checkout, with a page that can pay, fail, or lose a payment |
 | `bun run admin:create` | Create the first admin account |
 | `bun run auth:generate` | Update `app/db/auth-schema.ts` after auth plugins change |
 | `bunx shadcn add <name>` | Add a UI component |
@@ -52,6 +59,12 @@ edit access to Workers R2 Storage and Workers Scripts.
    `REPLACE_WITH_HYPERDRIVE_ID` in `cloudflare.config.ts` with its ID.
 2. Create the R2 bucket `tokoonline` (or change its name in `cloudflare.config.ts`) and the queue `toko-online-jobs`.
 3. Set the Worker secrets `BETTER_AUTH_SECRET` (a new value, not the one in `.env`) and
-   `BETTER_AUTH_URL` (the store's address).
-4. Run the production migrations with the matching `DATABASE_URL`.
-5. `bun run deploy`
+   `BETTER_AUTH_URL` (the store's address), and the production values of `DOKU_CLIENT_ID`,
+   `DOKU_SECRET_KEY`, and `RAJAONGKIR_API_KEY`.
+4. In the DOKU dashboard, set the notification URL to
+   `https://<store>/api/doku/notifications`. The path must be exactly this.
+5. Connect a custom domain. Answers from RajaOngkir are not cached on `*.workers.dev`, which uses up
+   the daily quota much faster.
+6. Run the production migrations with the matching `DATABASE_URL`.
+7. Set `DOKU_BASE_URL=https://api.doku.com` and `RAJAONGKIR_ORIGIN_ID` in the environment of the
+   deploy command, then run `bun run deploy`.
