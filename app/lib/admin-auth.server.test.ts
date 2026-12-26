@@ -1,0 +1,86 @@
+import { eq } from "drizzle-orm";
+import { RouterContextProvider } from "react-router";
+import { beforeAll, describe, expect, it } from "vitest";
+import type { Db } from "~/db/client.server";
+import { user } from "~/db/schema";
+import { createTestDb } from "~/test/db.server";
+import { requireAdmin } from "./admin-auth.server";
+import { type Auth, createAuth } from "./auth.server";
+import { adminContext, authContext } from "./context.server";
+
+let db: Db;
+let auth: Auth;
+
+beforeAll(async () => {
+  db = await createTestDb();
+  auth = createAuth({
+    db,
+    secret: "test-only-secret-that-is-long-enough",
+    baseURL: "http://localhost",
+  });
+});
+
+/** Create a user with this role and return their session cookie. */
+async function signUp(email: string, role: string) {
+  const { headers } = await auth.api.signUpEmail({
+    body: { name: "Test", email, password: "a-long-password" },
+    returnHeaders: true,
+  });
+  await db.update(user).set({ role }).where(eq(user.email, email));
+  return headers
+    .getSetCookie()
+    .map((cookie) => cookie.split(";")[0])
+    .join("; ");
+}
+
+async function runGuard(cookie?: string) {
+  const context = new RouterContextProvider();
+  context.set(authContext, auth);
+  await requireAdmin(
+    {
+      request: new Request("http://localhost/admin/products.data?q=a%26b", {
+        headers: cookie ? { cookie } : {},
+      }),
+      url: new URL("http://localhost/admin/products?q=a%26b"),
+      pattern: "/admin/products",
+      params: {},
+      context,
+    },
+    async () => new Response(),
+  );
+  return context;
+}
+
+describe("requireAdmin", () => {
+  it("sends anonymous visitors to the login page and back afterwards", async () => {
+    const response: Response = await runGuard().then(
+      () => expect.unreachable(),
+      (thrown) => thrown,
+    );
+    expect(response.status).toBe(302);
+    const location = new URL(
+      response.headers.get("location")!,
+      "http://localhost",
+    );
+    expect(location.pathname).toBe("/admin/login");
+    expect(location.searchParams.get("redirectTo")).toBe(
+      "/admin/products?q=a%26b",
+    );
+  });
+
+  it.each(["user", "user,administrator"])(
+    "refuses role %j with a 403",
+    async (role) => {
+      const cookie = await signUp(`${role.length}@refused.test`, role);
+      await expect(runGuard(cookie)).rejects.toMatchObject({
+        init: { status: 403 },
+      });
+    },
+  );
+
+  it.each(["admin", "user,admin"])("accepts role %j", async (role) => {
+    const email = `${role.length}@accepted.test`;
+    const context = await runGuard(await signUp(email, role));
+    expect(context.get(adminContext).email).toBe(email);
+  });
+});

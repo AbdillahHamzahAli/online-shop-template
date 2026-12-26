@@ -1,7 +1,7 @@
 import { createRequestHandler, RouterContextProvider } from "react-router";
 import { createDb } from "~/db/client.server";
 import { createAuth } from "~/lib/auth.server";
-import { authContext, dbContext } from "~/lib/context.server";
+import { authContext, dbContext, imagesContext } from "~/lib/context.server";
 
 const requestHandler = createRequestHandler(
   () => import("virtual:react-router/server-build"),
@@ -14,6 +14,7 @@ export default {
     const db = createDb(env.HYPERDRIVE.connectionString);
     const context = new RouterContextProvider();
     context.set(dbContext, db);
+    context.set(imagesContext, env.PRODUCT_IMAGES);
     context.set(
       authContext,
       createAuth({
