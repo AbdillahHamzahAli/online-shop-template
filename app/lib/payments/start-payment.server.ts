@@ -1,0 +1,163 @@
+import { and, eq } from "drizzle-orm";
+import type { Db } from "~/db/client.server";
+import { order, payment } from "~/db/schema";
+import type { Config, DokuConfig } from "~/lib/config.server";
+import { lockOrder } from "~/lib/orders/move-order.server";
+import { createCheckoutPage } from "./doku.server";
+
+const MINUTE_MS = 60_000;
+/**
+ * How long a request without an answer is repeated as it was. The page lives
+ * for a number of minutes from the moment DOKU handles the request, so an old
+ * request would create a page that outlives the order.
+ */
+const REPEAT_REQUEST_MS = 5 * MINUTE_MS;
+
+type Order = typeof order.$inferSelect;
+type Payment = typeof payment.$inferSelect;
+
+export type StartResult =
+  | { ok: true; url: string }
+  /**
+   * - `closed`: the order is not waiting for payment (any more).
+   * - `timeUp`: the order is about to expire.
+   * - `unavailable`: DOKU gave no page; trying again later is safe.
+   */
+  | { ok: false; reason: "missing" | "closed" | "timeUp" | "unavailable" };
+
+/** Find or create the payment page of an unpaid order. */
+export async function startPayment(
+  db: Db,
+  config: Pick<Config, "storeUrl"> & { doku: DokuConfig },
+  orderId: string,
+): Promise<StartResult> {
+  const open = await openPayment(db, orderId);
+  if (!open.payment) return { ok: false, reason: open.reason };
+  if (open.payment.checkoutUrl) {
+    return { ok: true, url: open.payment.checkoutUrl };
+  }
+
+  // Outside the transaction, so a slow answer does not keep the order locked.
+  // Two clicks at once send the same request, and DOKU answers both alike.
+  const page = await createCheckoutPage(
+    config.doku,
+    open.payment.requestId,
+    checkoutBody(config.storeUrl, open.order, open.payment),
+  );
+  if (!page) return { ok: false, reason: "unavailable" };
+  const saved = await db
+    .update(payment)
+    .set({ checkoutUrl: page.url, expiresAt: page.expiresAt })
+    .where(and(eq(payment.id, open.payment.id), eq(payment.status, "pending")))
+    .returning({ id: payment.id });
+  return saved.length > 0
+    ? { ok: true, url: page.url }
+    : { ok: false, reason: "closed" };
+}
+
+type OpenPayment =
+  | { order: Order; payment: Payment }
+  | { payment?: undefined; reason: "missing" | "closed" | "timeUp" };
+
+/** The usable pending payment of the order, or a new one. */
+function openPayment(db: Db, orderId: string): Promise<OpenPayment> {
+  return db.transaction(async (tx) => {
+    const locked = await lockOrder(tx, orderId);
+    if (!locked) return { reason: "missing" };
+    if (locked.status !== "pending_payment") return { reason: "closed" };
+    const now = Date.now();
+    if (locked.expiresAt.getTime() - now < MINUTE_MS) {
+      return { reason: "timeUp" };
+    }
+    const [current] = await tx
+      .select()
+      .from(order)
+      .where(eq(order.id, orderId));
+
+    const [pending] = await tx
+      .select()
+      .from(payment)
+      .where(and(eq(payment.orderId, orderId), eq(payment.status, "pending")));
+    if (pending) {
+      const isUsable = pending.checkoutUrl
+        ? pending.expiresAt !== null && pending.expiresAt.getTime() > now
+        : now - pending.createdAt.getTime() < REPEAT_REQUEST_MS;
+      if (isUsable) return { order: current, payment: pending };
+      // A payment that still arrives for it is settled all the same.
+      await tx
+        .update(payment)
+        .set({ status: pending.checkoutUrl ? "expired" : "cancelled" })
+        .where(eq(payment.id, pending.id));
+    }
+
+    const [created] = await tx
+      .insert(payment)
+      .values({
+        orderId,
+        invoiceNumber: createInvoiceNumber(current.orderNumber),
+        requestId: crypto.randomUUID(),
+        amount: current.total,
+        // Set here because the length of the page is counted from it.
+        createdAt: new Date(now),
+      })
+      .returning();
+    return { order: current, payment: created };
+  });
+}
+
+/** Starts with the order number, so it can be recognized in DOKU's reports. */
+function createInvoiceNumber(orderNumber: string) {
+  const unique = crypto.randomUUID().replaceAll("-", "").slice(0, 10);
+  const readable = orderNumber.replace(/[^A-Za-z0-9]/g, "").slice(0, 20);
+  return `${readable}${unique}`.toUpperCase();
+}
+
+/**
+ * Everything in it comes from stored values, because DOKU only recognizes a
+ * repeated request when its body is identical.
+ */
+function checkoutBody(storeUrl: string, order: Order, payment: Payment) {
+  const { orderNumber, recipientName, customerEmail, phone } = order;
+  // Some payment methods refuse symbols in names.
+  const plain = (text: string) =>
+    text
+      .replace(/[^\p{L}\p{N} ]/gu, " ")
+      .replace(/ +/g, " ")
+      .trim();
+  return {
+    order: {
+      amount: payment.amount,
+      invoice_number: payment.invoiceNumber,
+      currency: "IDR",
+      callback_url: `${storeUrl}/pesanan/${order.id}`,
+      language: "ID",
+      auto_redirect: true,
+      // One line for the whole order: it always matches the amount, whatever
+      // the discount and shipping costs are.
+      line_items: [
+        {
+          id: payment.invoiceNumber,
+          name: `Pesanan ${plain(orderNumber)}`,
+          quantity: 1,
+          price: payment.amount,
+        },
+      ],
+    },
+    payment: {
+      // Rounded down, so the page never outlives the order.
+      payment_due_date: Math.floor(
+        (order.expiresAt.getTime() - payment.createdAt.getTime()) / MINUTE_MS,
+      ),
+    },
+    customer: {
+      name: plain(recipientName).slice(0, 255) || undefined,
+      email: customerEmail.length <= 128 ? customerEmail : undefined,
+      phone: phone.replace(/\D/g, "").replace(/^0/, "62"),
+      country: "ID",
+    },
+    additional_info: {
+      // Must have the same path as the notification URL in DOKU's dashboard.
+      override_notification_url: `${storeUrl}/api/doku/notifications`,
+    },
+  };
+}
