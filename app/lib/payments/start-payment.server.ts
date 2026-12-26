@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import type { Db } from "~/db/client.server";
 import { order, payment } from "~/db/schema";
 import type { Config, DokuConfig } from "~/lib/config.server";
@@ -7,11 +7,15 @@ import { createCheckoutPage } from "./doku.server";
 
 const MINUTE_MS = 60_000;
 /**
- * How long a request without an answer is repeated as it was. The page lives
- * for a number of minutes from the moment DOKU handles the request, so an old
- * request would create a page that outlives the order.
+ * A payment without a page after this time was abandoned: requests to DOKU give
+ * up sooner.
  */
-const REPEAT_REQUEST_MS = 5 * MINUTE_MS;
+const REQUEST_MS = 15_000;
+/** Requests to DOKU for one click, when an answer is missing or unusable. */
+const MAX_REQUESTS = 2;
+/** How long one click may take, and how often it looks for a page meanwhile. */
+const MAX_WAIT_MS = 25_000;
+const POLL_MS = 250;
 
 type Order = typeof order.$inferSelect;
 type Payment = typeof payment.$inferSelect;
@@ -21,45 +25,73 @@ export type StartResult =
   /**
    * - `closed`: the order is not waiting for payment (any more).
    * - `timeUp`: the order is about to expire.
-   * - `unavailable`: DOKU gave no page; trying again later is safe.
+   * - `unavailable`: DOKU gave no page; trying again is safe.
    */
   | { ok: false; reason: "missing" | "closed" | "timeUp" | "unavailable" };
 
-/** Find or create the payment page of an unpaid order. */
+/**
+ * Find or create the payment page of an unpaid order.
+ *
+ * DOKU refuses a Request-Id it has seen, without repeating its answer. So only
+ * the click that created a payment sends its request, and other clicks wait for
+ * that page. When the answer gets lost, a new payment replaces the old one.
+ * Nobody saw the lost page, and money for it would still be settled.
+ */
 export async function startPayment(
   db: Db,
   config: Pick<Config, "storeUrl"> & { doku: DokuConfig },
   orderId: string,
 ): Promise<StartResult> {
-  const open = await openPayment(db, orderId);
-  if (!open.payment) return { ok: false, reason: open.reason };
-  if (open.payment.checkoutUrl) {
-    return { ok: true, url: open.payment.checkoutUrl };
-  }
+  const giveUpAt = Date.now() + MAX_WAIT_MS;
+  let requests = 0;
+  while (requests < MAX_REQUESTS && Date.now() < giveUpAt) {
+    const open = await openPayment(db, orderId);
+    if (!open.payment) return { ok: false, reason: open.reason };
+    const { id, requestId, checkoutUrl } = open.payment;
+    if (checkoutUrl) return { ok: true, url: checkoutUrl };
+    if (!open.isNew) {
+      await new Promise((resolve) => setTimeout(resolve, POLL_MS));
+      continue;
+    }
 
-  // Outside the transaction, so a slow answer does not keep the order locked.
-  // Two clicks at once send the same request, and DOKU answers both alike.
-  const page = await createCheckoutPage(
-    config.doku,
-    open.payment.requestId,
-    checkoutBody(config.storeUrl, open.order, open.payment),
-  );
-  if (!page) return { ok: false, reason: "unavailable" };
-  const saved = await db
-    .update(payment)
-    .set({ checkoutUrl: page.url, expiresAt: page.expiresAt })
-    .where(and(eq(payment.id, open.payment.id), eq(payment.status, "pending")))
-    .returning({ id: payment.id });
-  return saved.length > 0
-    ? { ok: true, url: page.url }
-    : { ok: false, reason: "closed" };
+    // Outside the transaction, so a slow answer does not keep the order locked.
+    requests++;
+    const page = await createCheckoutPage(
+      config.doku,
+      requestId,
+      checkoutBody(config.storeUrl, open.order, open.payment),
+    );
+    const saved = await db
+      .update(payment)
+      .set(
+        page
+          ? { checkoutUrl: page.url, expiresAt: page.expiresAt }
+          : { status: "cancelled" },
+      )
+      .where(
+        and(
+          eq(payment.id, id),
+          eq(payment.status, "pending"),
+          isNull(payment.checkoutUrl),
+        ),
+      )
+      .returning({ id: payment.id });
+    if (page && saved.length > 0) return { ok: true, url: page.url };
+    // No page, or the payment was closed meanwhile: look at the order again.
+  }
+  return { ok: false, reason: "unavailable" };
 }
 
 type OpenPayment =
-  | { order: Order; payment: Payment }
+  | {
+      order: Order;
+      payment: Payment;
+      /** Whether this call created it, and so has to request its page. */
+      isNew: boolean;
+    }
   | { payment?: undefined; reason: "missing" | "closed" | "timeUp" };
 
-/** The usable pending payment of the order, or a new one. */
+/** The pending payment of the order, or a new one. */
 function openPayment(db: Db, orderId: string): Promise<OpenPayment> {
   return db.transaction(async (tx) => {
     const locked = await lockOrder(tx, orderId);
@@ -81,8 +113,8 @@ function openPayment(db: Db, orderId: string): Promise<OpenPayment> {
     if (pending) {
       const isUsable = pending.checkoutUrl
         ? pending.expiresAt !== null && pending.expiresAt.getTime() > now
-        : now - pending.createdAt.getTime() < REPEAT_REQUEST_MS;
-      if (isUsable) return { order: current, payment: pending };
+        : now - pending.createdAt.getTime() < REQUEST_MS;
+      if (isUsable) return { order: current, payment: pending, isNew: false };
       // A payment that still arrives for it is settled all the same.
       await tx
         .update(payment)
@@ -101,7 +133,7 @@ function openPayment(db: Db, orderId: string): Promise<OpenPayment> {
         createdAt: new Date(now),
       })
       .returning();
-    return { order: current, payment: created };
+    return { order: current, payment: created, isNew: true };
   });
 }
 
@@ -112,10 +144,6 @@ function createInvoiceNumber(orderNumber: string) {
   return `${readable}${unique}`.toUpperCase();
 }
 
-/**
- * Everything in it comes from stored values, because DOKU only recognizes a
- * repeated request when its body is identical.
- */
 function checkoutBody(storeUrl: string, order: Order, payment: Payment) {
   const { orderNumber, recipientName, customerEmail, phone } = order;
   // Some payment methods refuse symbols in names.

@@ -102,38 +102,85 @@ it("replaces a page that is no longer valid", async () => {
   ]);
 });
 
-it("sends one and the same request for two clicks at once", async () => {
+it("requests one page for several clicks at once", async () => {
   const { order } = await createTestOrder(db);
-  createPage.mockResolvedValue({
-    url: "https://doku.test/same",
-    expiresAt: new Date(Date.now() + 60 * MINUTE),
+  createPage.mockImplementationOnce(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    return {
+      url: "https://doku.test/slow",
+      expiresAt: new Date(Date.now() + 60 * MINUTE),
+    };
   });
-  const results = await Promise.all([start(order.id), start(order.id)]);
-  expect(results.map((result) => result.ok)).toEqual([true, true]);
+  const clicks = [start(order.id), start(order.id), start(order.id)];
+  const page = { ok: true, url: "https://doku.test/slow" };
+  expect(await Promise.all(clicks)).toEqual([page, page, page]);
+  expect(createPage).toHaveBeenCalledTimes(1);
   expect(await paymentsOf(order.id)).toHaveLength(1);
-  const [first, second = first] = createPage.mock.calls;
-  expect(second).toEqual(first);
 });
 
-it("repeats an unanswered request unchanged, but not for long", async () => {
+it("replaces the payment when the answer gets lost", async () => {
+  const { order } = await createTestOrder(db);
+  createPage.mockResolvedValueOnce(null);
+  // The second click waits for the first request, and then for the second.
+  const results = await Promise.all([start(order.id), start(order.id)]);
+  const page = { ok: true, url: "https://doku.test/1" };
+  expect(results).toEqual([page, page]);
+  const payments = await paymentsOf(order.id);
+  expect(payments.map(({ status }) => status).sort()).toEqual([
+    "cancelled",
+    "pending",
+  ]);
+  // DOKU accepts neither the same Request-Id nor the same invoice again.
+  const requestIds = createPage.mock.calls.map(([, requestId]) => requestId);
+  expect(new Set(requestIds).size).toBe(2);
+  expect(new Set(payments.map((row) => row.invoiceNumber)).size).toBe(2);
+});
+
+it("gives up after two requests, and the next click starts again", async () => {
   const { order } = await createTestOrder(db);
   createPage.mockResolvedValueOnce(null).mockResolvedValueOnce(null);
-  const unavailable = { ok: false, reason: "unavailable" };
-  expect(await start(order.id)).toEqual(unavailable);
-
-  const startedAt = Date.now();
-  setClock(startedAt + 3 * MINUTE);
-  expect(await start(order.id)).toEqual(unavailable);
-  const [first, second] = createPage.mock.calls;
-  expect(second).toEqual(first);
-
-  setClock(startedAt + 6 * MINUTE);
+  expect(await start(order.id)).toEqual({ ok: false, reason: "unavailable" });
+  expect(createPage).toHaveBeenCalledTimes(2);
   expect(await start(order.id)).toMatchObject({ ok: true });
-  expect(createPage.mock.calls[2][1]).not.toBe(first[1]);
+});
+
+it("takes over from a click that never finished", async () => {
+  const { order } = await createTestOrder(db);
+  await db.insert(payment).values({
+    orderId: order.id,
+    invoiceNumber: "ABANDONED",
+    requestId: "abandoned",
+    amount: order.total,
+    createdAt: new Date(Date.now() - 16_000),
+  });
+  expect(await start(order.id)).toMatchObject({ ok: true });
   expect(await paymentsOf(order.id)).toMatchObject([
-    { status: "cancelled" },
+    { invoiceNumber: "ABANDONED", status: "cancelled" },
     { status: "pending" },
   ]);
+});
+
+it("uses the replacement when its own payment was replaced", async () => {
+  const { order } = await createTestOrder(db);
+  createPage.mockImplementationOnce(async () => {
+    await db
+      .update(payment)
+      .set({ status: "cancelled" })
+      .where(eq(payment.orderId, order.id));
+    await db.insert(payment).values({
+      orderId: order.id,
+      invoiceNumber: "REPLACEMENT",
+      requestId: "replacement",
+      amount: order.total,
+      checkoutUrl: "https://doku.test/replacement",
+      expiresAt: new Date(Date.now() + 60 * MINUTE),
+    });
+    return { url: "https://doku.test/late", expiresAt: new Date() };
+  });
+  expect(await start(order.id)).toEqual({
+    ok: true,
+    url: "https://doku.test/replacement",
+  });
 });
 
 it("refuses orders that cannot be paid", async () => {
