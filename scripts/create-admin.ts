@@ -20,7 +20,7 @@ const Email = z
   .pipe(z.email("Enter a valid email."));
 const Password = z
   .string()
-  .min(12, "Use at least 12 characters.")
+  .min(8, "Use at least 8 characters.")
   .max(128, "Use at most 128 characters.");
 
 let echo = true;
@@ -74,7 +74,7 @@ async function askNewPassword() {
   for (;;) {
     const password = await askValid(
       Password,
-      "Password (hidden, at least 12 characters): ",
+      "Password (hidden, at least 8 characters): ",
       askHidden,
     );
     if ((await askHidden("Repeat the password: ")) === password) return password;
