@@ -115,9 +115,15 @@ The integration does not exist yet; only the `payment`, `payment_notification`, 
 - Child routes of a product read it with `useProduct()` from `~/lib/use-product`.
 - Show a toast with `toast.add({ title, type: "success" })` from `~/components/ui/toast`.
 
+## Store
+
+- Shopper pages are children of `routes/store/layout.tsx`. Its `ErrorBoundary` shows errors in Indonesian; throw `data(null, { status: 404 })` for a missing page. Addresses and query parameters are in Indonesian (`/produk?kategori=...&urut=...`); build them with `storeSearch()` from `~/lib/store-search`.
+- Read the catalog through `app/lib/catalog/storefront.server.ts`. It only returns active products and active variants, so drafts never reach shoppers.
+- The chosen variant is in the URL as `?varian=<sku>`.
+- The design is pure black and white, set by `.store` in `app/app.css`; only product photos bring color. Put `dark` on a black section to invert its tokens. Headings use `font-stretch-expanded`.
+
 ## UI
 
-- The home page, `app/welcome/`, and the `ErrorBoundary` text are still the template defaults.
 - The shadcn components here use Base UI, not Radix. Do not copy examples that use `asChild` or `@radix-ui/*`.
 - For a link that looks like a button, use `<Link className={cn(buttonVariants({ variant }))}>`. Without `cn`, conflicting classes are not merged.
 - Use the color tokens from `app/app.css` (`bg-primary`, `text-muted-foreground`), not raw colors such as `bg-blue-500`.

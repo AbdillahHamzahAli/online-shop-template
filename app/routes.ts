@@ -1,12 +1,18 @@
 import {
   type RouteConfig,
   index,
+  layout,
   prefix,
   route,
 } from "@react-router/dev/routes";
 
 export default [
-  index("routes/home.tsx"),
+  layout("routes/store/layout.tsx", [
+    index("routes/store/home.tsx"),
+    route("produk", "routes/store/products.tsx"),
+    route("produk/:slug", "routes/store/product.tsx"),
+    route("*", "routes/store/not-found.ts"),
+  ]),
   route("api/auth/*", "routes/api.auth.$.ts"),
   route("api/health", "routes/api.health.ts"),
   route("images/*", "routes/images.$.ts"),

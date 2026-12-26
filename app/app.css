@@ -2,6 +2,7 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 @import "@fontsource-variable/geist";
+@import "@fontsource-variable/archivo/wdth.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -117,7 +118,27 @@
   --sidebar-ring: oklch(0.556 0 0);
 }
 
+/* The store is pure black and white. Only product photos bring color. */
+.store {
+  --foreground: oklch(0 0 0);
+  --primary: oklch(0 0 0);
+  --input: oklch(0.6 0 0);
+  --ring: oklch(0 0 0);
+  font-family: "Archivo Variable", sans-serif;
+}
+
+.store .dark {
+  --background: oklch(0 0 0);
+  --foreground: oklch(1 0 0);
+  --primary: oklch(1 0 0);
+  --input: oklch(0.55 0 0);
+  --ring: oklch(1 0 0);
+}
+
 @layer base {
+  .store a:focus-visible {
+    @apply outline-2 outline-offset-4 outline-ring;
+  }
   * {
     @apply border-border outline-ring/50;
   }

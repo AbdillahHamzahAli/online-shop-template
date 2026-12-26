@@ -3,7 +3,6 @@ import {
   asc,
   desc,
   eq,
-  ilike,
   inArray,
   isNull,
   or,
@@ -21,6 +20,7 @@ import {
 import { isUniqueViolation } from "~/lib/db-errors.server";
 import type { ActionResult } from "~/lib/form";
 import { nameAndSlug } from "./categories.server";
+import { contains } from "./contains.server";
 import { lockProduct } from "./lock-product.server";
 
 const PAGE_SIZE = 20;
@@ -110,14 +110,12 @@ export type ProductListItem = Awaited<
 function matches(db: Db, filters: ProductFilters): SQL | undefined {
   const conditions: (SQL | undefined)[] = [];
   if (filters.q) {
-    // Backslash is the default escape character of LIKE.
-    const pattern = `%${filters.q.replace(/[\\%_]/g, "\\$&")}%`;
     const withSku = db
       .select({ id: productVariant.productId })
       .from(productVariant)
-      .where(ilike(productVariant.sku, pattern));
+      .where(contains(productVariant.sku, filters.q));
     conditions.push(
-      or(ilike(product.name, pattern), inArray(product.id, withSku)),
+      or(contains(product.name, filters.q), inArray(product.id, withSku)),
     );
   }
   if (filters.status) conditions.push(eq(product.status, filters.status));
