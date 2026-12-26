@@ -1,5 +1,6 @@
 import { Link } from "react-router";
 import type { StoreProductCard } from "~/lib/catalog/storefront.server";
+import { FROM_CATALOG } from "./back-to-catalog";
 import { Price } from "./price";
 import { ProductPhoto } from "./product-photo";
 
@@ -9,8 +10,9 @@ export function ProductGrid({ products }: { products: StoreProductCard[] }) {
       {products.map((product) => (
         <li key={product.id}>
           <Link
-            to={`/produk/${product.slug}`}
+            to={`/products/${product.slug}`}
             prefetch="intent"
+            state={FROM_CATALOG}
             className="group flex flex-col gap-3"
           >
             <ProductPhoto image={product.image} />
@@ -24,7 +26,7 @@ export function ProductGrid({ products }: { products: StoreProductCard[] }) {
                 isLowest={product.hasOtherPrices}
               />
               {product.isSoldOut && (
-                <p className="text-sm text-muted-foreground">Stok habis</p>
+                <p className="text-sm text-muted-foreground">Sold out</p>
               )}
             </div>
           </Link>

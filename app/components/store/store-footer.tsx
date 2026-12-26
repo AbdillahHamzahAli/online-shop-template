@@ -4,15 +4,14 @@ import { storeSearch } from "~/lib/store-search";
 import type { loader } from "~/routes/store/layout";
 
 const shopLinks = [
-  { label: "Beranda", to: "/" },
-  { label: "Semua produk", to: "/produk" },
+  { label: "All products", to: "/products" },
   {
-    label: "Harga terendah",
-    to: `/produk?${storeSearch({ sort: "termurah" })}`,
+    label: "Lowest price",
+    to: `/products?${storeSearch({ sort: "lowest-price" })}`,
   },
   {
-    label: "Harga tertinggi",
-    to: `/produk?${storeSearch({ sort: "termahal" })}`,
+    label: "Highest price",
+    to: `/products?${storeSearch({ sort: "highest-price" })}`,
   },
 ];
 
@@ -21,15 +20,15 @@ export function StoreFooter() {
   const data = useRouteLoaderData<typeof loader>("routes/store/layout");
   const categoryLinks = (data?.categories ?? []).map(({ name, slug }) => ({
     label: name,
-    to: `/produk?${storeSearch({ categorySlug: slug })}`,
+    to: `/products?${storeSearch({ categorySlug: slug })}`,
   }));
   return (
-    <footer className="dark mt-24 bg-background text-foreground">
+    <footer className="dark bg-background text-foreground">
       <div className="mx-auto w-full max-w-7xl px-4 pt-16 md:px-8 md:pt-20">
         <div className="grid grid-cols-2 gap-x-6 gap-y-10 pb-16 md:grid-cols-4 md:pb-20">
-          <FooterLinks title="Belanja" links={shopLinks} />
+          <FooterLinks title="Shop" links={shopLinks} />
           {categoryLinks.length > 0 && (
-            <FooterLinks title="Kategori" links={categoryLinks} />
+            <FooterLinks title="Categories" links={categoryLinks} />
           )}
           <StoreIcon
             className="size-5 justify-self-end max-md:hidden md:col-start-4"
@@ -37,7 +36,7 @@ export function StoreFooter() {
           />
         </div>
         <p className="border-t pt-6 text-xs text-muted-foreground">
-          Hak cipta © {data?.year} Toko Online
+          © {data?.year} Toko Online
         </p>
         <Wordmark />
       </div>

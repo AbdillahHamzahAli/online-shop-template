@@ -7,7 +7,7 @@ import type { Route } from "./+types/checkout-destinations";
 
 const MIN_LENGTH = 3;
 
-/** `/checkout/tujuan?q=kemang`: subdistricts to send an order to. */
+/** `/checkout/destinations?q=kemang`: subdistricts to send an order to. */
 export async function loader({ request, url, context }: Route.LoaderArgs) {
   const config = context.get(configContext);
   const search = (url.searchParams.get("q") ?? "").trim().slice(0, 100);
@@ -28,7 +28,7 @@ export async function loader({ request, url, context }: Route.LoaderArgs) {
   }
   return {
     ok: false as const,
-    formError: "Pencarian sedang bermasalah. Coba lagi beberapa saat lagi.",
+    formError: "The search is not working. Try again in a few moments.",
   };
 }
 

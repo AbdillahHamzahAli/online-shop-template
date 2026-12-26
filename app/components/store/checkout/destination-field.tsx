@@ -29,7 +29,7 @@ export function DestinationField(props: DestinationFieldProps) {
   useEffect(() => {
     if (!isLongEnough) return;
     const timer = setTimeout(
-      () => void load(`/checkout/tujuan?${new URLSearchParams({ q: search })}`),
+      () => void load(`/checkout/destinations?${new URLSearchParams({ q: search })}`),
       DEBOUNCE_MS,
     );
     return () => clearTimeout(timer);
@@ -42,12 +42,12 @@ export function DestinationField(props: DestinationFieldProps) {
 
   function describe(): string {
     if (!isLongEnough) {
-      return "Ketik minimal 3 huruf nama kelurahan, kecamatan, atau kode pos.";
+      return "Type at least 3 characters of a subdistrict, district, or postal code.";
     }
     if (state === "idle" && data?.ok === false) return data.formError;
-    if (!isCurrent) return "Mencari…";
+    if (!isCurrent) return "Searching…";
     return items.length === 0
-      ? "Tidak ditemukan. Coba nama kecamatan atau kode pos."
+      ? "Nothing found. Try the district name or the postal code."
       : "";
   }
 
@@ -64,10 +64,10 @@ export function DestinationField(props: DestinationFieldProps) {
         itemToStringLabel={({ label }) => label}
         isItemEqualToValue={(a, b) => a.id === b.id}
       >
-        <FieldLabel htmlFor="destination">Kelurahan atau kode pos</FieldLabel>
+        <FieldLabel htmlFor="destination">Subdistrict (kelurahan) or postal code</FieldLabel>
         <Combobox.Input
           id="destination"
-          placeholder="Misalnya Kemang atau 12730"
+          placeholder="For example Kemang or 12730"
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? "destination-error" : undefined}
           render={<Input className="h-11 md:text-base" />}

@@ -4,7 +4,7 @@ Full-stack online store: React Router v8 (Framework Mode, SSR) on Cloudflare Wor
 
 ## Language
 
-Write everything in the repository in English: identifiers, comments, log messages, tests, documentation, and commit messages. Text shown to shoppers is the exception: it is in Indonesian (`<html lang="id">`). The admin area is in English.
+Write everything in the repository in English: identifiers, comments, log messages, tests, documentation, and commit messages. Text shown to shoppers and admins is in English too, and so are addresses and query parameters. Numbers and rupiah keep the Indonesian format (`Rp 150.000`).
 
 ## Stack
 
@@ -132,9 +132,10 @@ Payment code is in `app/lib/payments/`. Documentation: https://developers.doku.c
 
 ## Store
 
-- Shopper pages are children of `routes/store/layout.tsx`. Its `ErrorBoundary` shows errors in Indonesian; throw `data(null, { status: 404 })` for a missing page. Addresses and query parameters are in Indonesian (`/produk?kategori=...&urut=...`); build them with `storeSearch()` from `~/lib/store-search`.
+- The store opens with the product list: `/` redirects to `/products`.
+- Shopper pages are children of `routes/store/layout.tsx`. Its `ErrorBoundary` shows errors; throw `data(null, { status: 404 })` for a missing page. Build addresses of the product list (`/products?category=...&sort=...`) with `storeSearch()` from `~/lib/store-search`.
 - Read the catalog through `app/lib/catalog/storefront.server.ts`. It only returns active products and active variants, so drafts never reach shoppers.
-- The chosen variant is in the URL as `?varian=<sku>`.
+- The chosen variant is in the URL as `?variant=<sku>`.
 - The design is pure black and white, set by `.store` in `app/app.css`; only product photos bring color. Put `dark` on a black section to invert its tokens. Headings use `font-stretch-expanded`.
 - Change a cart only through `app/lib/cart/cart.server.ts`; every change calls `lockCart` first, and so does `placeOrder`. Read its ID with `readCartId`.
 - The store layout loads again only after a form that is not GET, which keeps the cart count right.

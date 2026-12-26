@@ -61,11 +61,11 @@ describe("a voucher", () => {
   });
 
   it.each([
-    ["inactive", { isActive: false }, /tidak ditemukan/],
-    ["not valid yet", { startsAt: new Date(Date.now() + HOUR) }, /belum mulai/],
-    ["over", { endsAt: new Date(Date.now() - HOUR) }, /sudah berakhir/],
-    ["used up", { usageLimit: 3, usedCount: 3 }, /sudah habis/],
-    ["for larger orders", { minSubtotal: 50_001 }, /minimal Rp\s50\.001/],
+    ["inactive", { isActive: false }, /not found/],
+    ["not valid yet", { startsAt: new Date(Date.now() + HOUR) }, /not valid yet/],
+    ["over", { endsAt: new Date(Date.now() - HOUR) }, /has expired/],
+    ["used up", { usageLimit: 3, usedCount: 3 }, /used up/],
+    ["for larger orders", { minSubtotal: 50_001 }, /at least Rp\s50\.001/],
   ])("is refused when %s", async (_, values, message) => {
     const { code } = await addVoucher(values);
     expect(await checkVoucher(db, { code, subtotal: 50_000 })).toEqual(
@@ -75,7 +75,7 @@ describe("a voucher", () => {
 
   it("is refused when it does not exist", async () => {
     expect(await checkVoucher(db, { code: "NOPE", subtotal: 1 })).toEqual(
-      refused(/tidak ditemukan/),
+      refused(/not found/),
     );
   });
 

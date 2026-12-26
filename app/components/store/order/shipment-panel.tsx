@@ -22,17 +22,17 @@ export function ShipmentPanel({ order }: { order: OrderDetails }) {
         id="shipment-title"
         className="text-2xl font-semibold tracking-tight font-stretch-expanded"
       >
-        Pengiriman
+        Shipping
       </h2>
       <dl className="flex flex-wrap gap-x-12 gap-y-4">
         <div>
-          <dt className="text-sm text-muted-foreground">Kurir</dt>
+          <dt className="text-sm text-muted-foreground">Courier</dt>
           <dd>
             {courierName(order.courier)} {order.courierService}
           </dd>
         </div>
         <div className="min-w-0">
-          <dt className="text-sm text-muted-foreground">Nomor resi</dt>
+          <dt className="text-sm text-muted-foreground">Tracking number</dt>
           <dd className="font-semibold tabular-nums wrap-anywhere select-all">
             {trackingNumber}
           </dd>
@@ -55,8 +55,8 @@ function Progress({ tracking }: { tracking: Tracking | undefined }) {
     <div className="flex flex-col gap-4">
       <p role="status" className="font-semibold">
         {tracking.delivered
-          ? "Paket sudah diterima."
-          : "Paket sedang dalam perjalanan."}
+          ? "The parcel has been delivered."
+          : "The parcel is on its way."}
       </p>
       <ol className="flex flex-col border-l border-foreground">
         {tracking.events.map((event, i) => (
@@ -77,8 +77,8 @@ function Progress({ tracking }: { tracking: Tracking | undefined }) {
 }
 
 function describeMissing(tracking: Tracking | undefined): string {
-  if (!tracking) return "Memuat perjalanan paket...";
+  if (!tracking) return "Loading the parcel's progress...";
   return tracking.state === "notFound"
-    ? "Kurir belum mencatat paket ini. Biasanya data muncul dalam 24 jam setelah paket dikirim."
-    : "Perjalanan paket belum bisa dimuat. Coba lagi beberapa menit lagi, atau lacak nomor resi di situs kurir.";
+    ? "The courier has not recorded this parcel yet. This usually happens within 24 hours of sending."
+    : "The parcel's progress cannot be loaded yet. Try again in a few minutes, or look up the tracking number on the courier's website.";
 }

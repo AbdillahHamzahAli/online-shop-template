@@ -7,7 +7,7 @@ import type { Route } from "./+types/order-payment";
 
 /** For whoever opens this address by hand or reloads it. */
 export function loader({ params }: Route.LoaderArgs) {
-  return redirect(`/pesanan/${requireUuid(params.orderId)}`);
+  return redirect(`/orders/${requireUuid(params.orderId)}`);
 }
 
 /** Sends the shopper to the payment page. This never marks an order as paid. */
@@ -18,7 +18,7 @@ export async function action({
   const orderId = requireUuid(params.orderId);
   const { doku, storeUrl } = context.get(configContext);
   if (!doku) {
-    return { ok: false, formError: "Pembayaran belum dibuka. Hubungi toko." };
+    return { ok: false, formError: "Payment is not open yet. Contact the store." };
   }
 
   const db = context.get(dbContext);
@@ -29,14 +29,14 @@ export async function action({
       throw data(null, { status: 404 });
     case "closed":
       // The order page shows what happened to it.
-      return redirect(`/pesanan/${orderId}`);
+      return redirect(`/orders/${orderId}`);
     case "timeUp":
-      return { ok: false, formError: "Batas waktu pembayaran sudah lewat." };
+      return { ok: false, formError: "The time to pay is over." };
     case "unavailable":
       return {
         ok: false,
         formError:
-          "Halaman pembayaran belum bisa dibuka. Coba lagi sebentar lagi.",
+          "The payment page cannot be opened yet. Try again in a moment.",
       };
   }
 }

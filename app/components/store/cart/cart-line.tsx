@@ -20,7 +20,7 @@ export function CartLine({ line }: { line: Line }) {
   const send = (values: Record<string, string | number>) =>
     fetcher.submit(
       { variantId, ...values },
-      { method: "post", action: "/keranjang" },
+      { method: "post", action: "/cart" },
     );
   const saveQuantity = (value: number | null) => {
     setDraft(undefined);
@@ -43,8 +43,8 @@ export function CartLine({ line }: { line: Line }) {
             ) : (
               <Link
                 to={{
-                  pathname: `/produk/${line.slug}`,
-                  search: new URLSearchParams({ varian: line.sku }).toString(),
+                  pathname: `/products/${line.slug}`,
+                  search: new URLSearchParams({ variant: line.sku }).toString(),
                 }}
                 className="underline-offset-4 hover:underline"
               >
@@ -61,26 +61,26 @@ export function CartLine({ line }: { line: Line }) {
         </p>
         {canBuy && price !== seenPrice && (
           <Notice>
-            Harganya {price > seenPrice ? "naik" : "turun"} dari{" "}
-            {formatRupiah(seenPrice)} menjadi {formatRupiah(price)}.
+            The price went {price > seenPrice ? "up" : "down"} from{" "}
+            {formatRupiah(seenPrice)} to {formatRupiah(price)}.
           </Notice>
         )}
         {problem === "unavailable" && (
-          <Notice>Produk ini tidak dijual lagi. Hapus untuk melanjutkan.</Notice>
+          <Notice>This product is no longer sold. Remove it to continue.</Notice>
         )}
         {problem === "soldOut" && (
-          <Notice>Stoknya habis. Hapus produk ini untuk melanjutkan.</Notice>
+          <Notice>This product is sold out. Remove it to continue.</Notice>
         )}
         {problem === "tooMany" && (
           <Notice>
-            Stoknya tinggal {formatNumber(line.stock)}. Kurangi jumlahnya untuk
-            melanjutkan.
+            Only {formatNumber(line.stock)} left. Lower the quantity to
+            continue.
           </Notice>
         )}
         <div className="flex flex-wrap items-center gap-3">
           {canBuy && (
             <QuantityField
-              label={`Jumlah ${name}`}
+              label={`Quantity of ${name}`}
               value={draft === undefined ? quantity : draft}
               // More than the stock would be lowered without the shopper asking.
               max={Math.max(line.stock, quantity)}
@@ -94,7 +94,7 @@ export function CartLine({ line }: { line: Line }) {
               className="h-11 px-4"
               onClick={() => saveQuantity(line.stock)}
             >
-              Ubah menjadi {formatNumber(line.stock)}
+              Change to {formatNumber(line.stock)}
             </Button>
           )}
           <Button
@@ -103,7 +103,7 @@ export function CartLine({ line }: { line: Line }) {
             disabled={isRemoving}
             onClick={() => void send({ intent: "remove" })}
           >
-            Hapus<span className="sr-only"> {name}</span>
+            Remove<span className="sr-only"> {name}</span>
           </Button>
         </div>
         <p role="alert" className="text-sm text-destructive empty:hidden">

@@ -2,22 +2,25 @@
 const OFFSET_MS = 7 * 60 * 60 * 1000;
 const timeZone = "Asia/Jakarta";
 
-const longDate = new Intl.DateTimeFormat("id-ID", {
-  dateStyle: "full",
+const weekday = new Intl.DateTimeFormat("en-GB", { weekday: "long", timeZone });
+const longDate = new Intl.DateTimeFormat("en-GB", {
+  day: "numeric",
+  month: "long",
+  year: "numeric",
   timeZone,
 });
-const time = new Intl.DateTimeFormat("id-ID", {
+const time = new Intl.DateTimeFormat("en-GB", {
   hour: "2-digit",
   minute: "2-digit",
   timeZone,
 });
 
 /**
- * For shoppers, e.g. "Minggu, 27 Desember 2026 pukul 22.19 WIB". Date and time
- * are formatted apart, because browsers and servers join them differently.
+ * For shoppers, e.g. "Sunday, 27 December 2026 at 22:19 WIB". The parts are
+ * formatted apart, because browsers and servers join them differently.
  */
 export function formatWib(date: Date): string {
-  return `${longDate.format(date)} pukul ${time.format(date)} WIB`;
+  return `${weekday.format(date)}, ${longDate.format(date)} at ${time.format(date)} WIB`;
 }
 
 /** The value of a `datetime-local` input, e.g. "2026-12-27T22:19". */

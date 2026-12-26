@@ -29,7 +29,7 @@ export function QuantityField(props: QuantityFieldProps) {
       className={cn("w-fit", className)}
     >
       <NumberField.Group className="flex rounded-lg border border-input">
-        <NumberField.Decrement aria-label="Kurangi" className={button}>
+        <NumberField.Decrement aria-label="Decrease" className={button}>
           <MinusIcon className="size-4" aria-hidden="true" />
         </NumberField.Decrement>
         <NumberField.Input
@@ -40,7 +40,7 @@ export function QuantityField(props: QuantityFieldProps) {
           }}
           className="h-11 w-12 bg-transparent text-center text-base outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring"
         />
-        <NumberField.Increment aria-label="Tambah" className={button}>
+        <NumberField.Increment aria-label="Increase" className={button}>
           <PlusIcon className="size-4" aria-hidden="true" />
         </NumberField.Increment>
       </NumberField.Group>

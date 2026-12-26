@@ -62,7 +62,7 @@ export function headers({ actionHeaders }: Route.HeadersArgs) {
 
 export function meta() {
   return [
-    { title: "Keranjang | Toko Online" },
+    { title: "Cart | Toko Online" },
     { name: "robots", content: "noindex" },
   ];
 }
@@ -72,16 +72,16 @@ export default function CartPage({ loaderData }: Route.ComponentProps) {
   return (
     <div className="mx-auto flex w-full max-w-7xl flex-col gap-10 px-4 pt-12 md:px-8 md:pt-16">
       <h1 className="text-4xl font-semibold tracking-tight font-stretch-expanded md:text-6xl">
-        Keranjang
+        Cart
       </h1>
       {lines.length === 0 ? (
         <div className="flex flex-col items-start gap-6">
-          <p>Keranjang Anda masih kosong.</p>
+          <p>Your cart is empty.</p>
           <Link
-            to="/produk"
+            to="/products"
             className={cn(buttonVariants({ size: "lg" }), "h-11 px-5")}
           >
-            Lihat semua produk
+            View all products
           </Link>
         </div>
       ) : (
@@ -92,7 +92,7 @@ export default function CartPage({ loaderData }: Route.ComponentProps) {
             ))}
           </ul>
           <section
-            aria-label="Ringkasan"
+            aria-label="Summary"
             className="flex flex-col gap-4 lg:sticky lg:top-8"
           >
             <p
@@ -102,22 +102,22 @@ export default function CartPage({ loaderData }: Route.ComponentProps) {
               Subtotal <span>{formatRupiah(subtotal)}</span>
             </p>
             <p className="text-sm">
-              Ongkos kirim dan voucher dihitung di langkah berikutnya.
+              Shipping and vouchers are calculated in the next step.
             </p>
             {isReady ? (
               <Link
                 to="/checkout"
                 className={cn(buttonVariants(), "h-12 text-base")}
               >
-                Lanjut ke checkout
+                Continue to checkout
               </Link>
             ) : (
               <>
                 <Button disabled className="h-12 text-base">
-                  Lanjut ke checkout
+                  Continue to checkout
                 </Button>
                 <p className="text-sm">
-                  Ada produk yang perlu diubah atau dihapus dulu.
+                  Some products need to be changed or removed first.
                 </p>
               </>
             )}

@@ -25,15 +25,13 @@ const isVisible = eq(product.status, "active");
 export const storeFilters = z
   .object({
     q: z.string().trim().max(100).catch(""),
-    kategori: z.string().catch(""),
-    urut: z.enum(SORT_ORDERS).catch("terbaru"),
-    halaman: z.coerce.number().int().min(1).catch(1),
+    category: z.string().catch(""),
+    sort: z.enum(SORT_ORDERS).catch("newest"),
+    page: z.coerce.number().int().min(1).catch(1),
   })
-  .transform(({ q, kategori, urut, halaman }) => ({
-    q,
-    categorySlug: kategori,
-    sort: urut,
-    page: halaman,
+  .transform(({ category, ...filters }) => ({
+    ...filters,
+    categorySlug: category,
   }));
 
 export type StoreFilters = z.output<typeof storeFilters>;
@@ -51,14 +49,6 @@ export async function listStoreProducts(db: Db, filters: StoreFilters) {
     offset: (page - 1) * PAGE_SIZE,
   });
   return { products, total, page, pageCount };
-}
-
-export function listNewestProducts(db: Db, limit: number) {
-  return findCards(db, {
-    where: isVisible,
-    orderBy: sortOrder(db, "terbaru"),
-    limit,
-  });
 }
 
 export type StoreProductCard = Awaited<ReturnType<typeof findCards>>[number];
@@ -99,7 +89,7 @@ async function findCards(db: Db, query: CardQuery) {
 
 function sortOrder(db: Db, sort: StoreFilters["sort"]): SQL[] {
   const newestFirst = [desc(product.createdAt), desc(product.id)];
-  if (sort === "terbaru") return newestFirst;
+  if (sort === "newest") return newestFirst;
   const lowestPrice = sql`${db
     .select({ price: min(productVariant.price) })
     .from(productVariant)
@@ -110,7 +100,7 @@ function sortOrder(db: Db, sort: StoreFilters["sort"]): SQL[] {
       ),
     )}`;
   return [
-    sort === "termurah" ? asc(lowestPrice) : desc(lowestPrice),
+    sort === "lowest-price" ? asc(lowestPrice) : desc(lowestPrice),
     ...newestFirst,
   ];
 }
@@ -154,26 +144,6 @@ export function listStoreCategories(db: Db) {
 export type StoreCategory = Awaited<
   ReturnType<typeof listStoreCategories>
 >[number];
-
-/** The main image of the newest product with an image, by category slug. */
-export async function listCategoryCovers(db: Db) {
-  const rows = await db
-    .selectDistinctOn([category.id], {
-      slug: category.slug,
-      r2Key: productImage.r2Key,
-    })
-    .from(category)
-    .innerJoin(product, and(eq(product.categoryId, category.id), isVisible))
-    .innerJoin(productImage, eq(productImage.productId, product.id))
-    .orderBy(
-      category.id,
-      desc(product.createdAt),
-      desc(product.id),
-      asc(productImage.position),
-      asc(productImage.createdAt),
-    );
-  return new Map(rows.map(({ slug, r2Key }) => [slug, r2Key]));
-}
 
 /** A visible product with what its page shows, or undefined. */
 export function findStoreProduct(db: Db, slug: string) {

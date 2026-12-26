@@ -14,9 +14,9 @@ import { cn } from "~/lib/utils";
 import type { Route } from "./+types/products";
 
 const sortLabels: Record<SortOrder, string> = {
-  terbaru: "Terbaru",
-  termurah: "Harga terendah",
-  termahal: "Harga tertinggi",
+  newest: "Newest",
+  "lowest-price": "Lowest price",
+  "highest-price": "Highest price",
 };
 
 export async function loader({ url, context }: Route.LoaderArgs) {
@@ -33,14 +33,14 @@ function describe(
   { q, categorySlug }: { q: string; categorySlug: string },
   categories: { name: string; slug: string }[],
 ): string {
-  if (q) return `Hasil pencarian “${q}”`;
-  if (!categorySlug) return "Semua produk";
+  if (q) return `Results for “${q}”`;
+  if (!categorySlug) return "All products";
   const category = categories.find(({ slug }) => slug === categorySlug);
-  return category?.name ?? "Kategori tidak ditemukan";
+  return category?.name ?? "Category not found";
 }
 
 export function meta({ loaderData }: Route.MetaArgs) {
-  return [{ title: `${loaderData?.title ?? "Produk"} | Toko Online` }];
+  return [{ title: `${loaderData?.title ?? "Products"} | Toko Online` }];
 }
 
 export default function Products({ loaderData }: Route.ComponentProps) {
@@ -55,8 +55,8 @@ export default function Products({ loaderData }: Route.ComponentProps) {
       </h1>
       <div className="flex flex-wrap items-center justify-between gap-4">
         {categories.length > 0 && (
-          <nav aria-label="Kategori" className="flex flex-wrap gap-2">
-            {[{ name: "Semua", slug: "" }, ...categories].map(
+          <nav aria-label="Categories" className="flex flex-wrap gap-2">
+            {[{ name: "All", slug: "" }, ...categories].map(
               ({ name, slug }) => (
                 <Link
                   key={slug}
@@ -81,7 +81,7 @@ export default function Products({ loaderData }: Route.ComponentProps) {
         )}
         {total > 1 && (
           <label className="flex items-center gap-3 text-sm">
-            Urutkan
+            Sort by
             <NativeSelect
               value={filters.sort}
               onChange={(event) => {
@@ -106,8 +106,8 @@ export default function Products({ loaderData }: Route.ComponentProps) {
         aria-busy={isLoading}
         className="flex flex-col gap-12 transition-opacity aria-busy:opacity-60"
       >
-        {/* Product names are level 3 here and on the home page. */}
-        <h2 className="sr-only">Daftar produk</h2>
+        {/* Product names are level 3. */}
+        <h2 className="sr-only">Product list</h2>
         {total === 0 ? (
           <NothingFound hasFilters={Boolean(filters.q || filters.categorySlug)} />
         ) : (
@@ -115,12 +115,12 @@ export default function Products({ loaderData }: Route.ComponentProps) {
         )}
         {total > 0 && (
           <nav
-            aria-label="Halaman"
+            aria-label="Pages"
             className="flex flex-wrap items-center justify-between gap-4 text-sm"
           >
             <p role="status">
-              {formatNumber(total)} produk
-              {pageCount > 1 && `, halaman ${page} dari ${pageCount}`}
+              {formatNumber(total)} {total === 1 ? "product" : "products"}
+              {pageCount > 1 && `, page ${page} of ${pageCount}`}
             </p>
             <div className="flex gap-6">
               {page > 1 && (
@@ -128,7 +128,7 @@ export default function Products({ loaderData }: Route.ComponentProps) {
                   to={{ search: storeSearch({ ...filters, page: page - 1 }) }}
                   className="py-2 underline underline-offset-4"
                 >
-                  Sebelumnya
+                  Previous
                 </Link>
               )}
               {page < pageCount && (
@@ -136,7 +136,7 @@ export default function Products({ loaderData }: Route.ComponentProps) {
                   to={{ search: storeSearch({ ...filters, page: page + 1 }) }}
                   className="py-2 underline underline-offset-4"
                 >
-                  Berikutnya
+                  Next
                 </Link>
               )}
             </div>
@@ -149,19 +149,18 @@ export default function Products({ loaderData }: Route.ComponentProps) {
 
 function NothingFound({ hasFilters }: { hasFilters: boolean }) {
   if (!hasFilters) {
-    return <p>Belum ada produk yang dijual. Silakan kembali lagi nanti.</p>;
+    return <p>There are no products for sale yet. Please come back later.</p>;
   }
   return (
     <div className="flex flex-col items-start gap-6">
       <p role="status" className="max-w-prose">
-        Tidak ada produk yang cocok. Coba kata yang lebih singkat, atau lihat
-        semua produk.
+        No products match. Try a shorter word, or view all products.
       </p>
       <Link
-        to="/produk"
+        to="/products"
         className={cn(buttonVariants({ size: "lg" }), "h-11 px-5")}
       >
-        Lihat semua produk
+        View all products
       </Link>
     </div>
   );

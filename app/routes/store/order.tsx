@@ -18,7 +18,7 @@ export async function loader({ params, context }: Route.LoaderArgs) {
   const { storeUrl, doku } = context.get(configContext);
   return {
     order,
-    link: `${storeUrl}/pesanan/${order.id}`,
+    link: `${storeUrl}/orders/${order.id}`,
     isPaymentOpen: doku !== null,
   };
 }
@@ -33,7 +33,7 @@ export function headers() {
 export function meta({ loaderData }: Route.MetaArgs) {
   const number = loaderData?.order.orderNumber ?? "";
   return [
-    { title: `Pesanan ${number} | Toko Online` },
+    { title: `Order ${number} | Toko Online` },
     { name: "robots", content: "noindex" },
   ];
 }
@@ -41,15 +41,15 @@ export function meta({ loaderData }: Route.MetaArgs) {
 /** What the status means for the shopper; unpaid orders have their own panel. */
 const statusAdvice: Record<OrderStatus, string | null> = {
   pending_payment: null,
-  paid: "Kami akan segera menyiapkan pesanan Anda.",
-  processing: "Pesanan Anda sedang dikemas.",
-  shipped: "Pesanan Anda sudah diserahkan ke kurir.",
-  completed: "Terima kasih sudah berbelanja.",
+  paid: "We will prepare your order soon.",
+  processing: "Your order is being packed.",
+  shipped: "Your order has been handed to the courier.",
+  completed: "Thank you for shopping with us.",
   cancelled:
-    "Pesanan ini tidak akan dikirim. Kalau Anda sudah membayar, dananya akan dikembalikan.",
+    "This order will not be sent. If you have already paid, you will get your money back.",
   expired:
-    "Batas waktu pembayarannya sudah lewat. Kalau Anda sudah membayar, dananya akan dikembalikan.",
-  refunded: "Pembayaran Anda sudah dikembalikan.",
+    "The time to pay is over. If you have already paid, you will get your money back.",
+  refunded: "Your payment has been refunded.",
 };
 
 export default function Order({ loaderData }: Route.ComponentProps) {
@@ -59,7 +59,7 @@ export default function Order({ loaderData }: Route.ComponentProps) {
     <div className="mx-auto flex w-full max-w-7xl flex-col gap-12 px-4 pt-12 md:px-8 md:pt-16">
       <div className="flex flex-col gap-4">
         <h1 className="text-2xl font-semibold tracking-tight wrap-anywhere font-stretch-expanded md:text-4xl">
-          Pesanan {order.orderNumber}
+          Order {order.orderNumber}
         </h1>
         <div role="status" className="flex flex-col gap-1">
           <p className="text-xl font-semibold">
@@ -76,7 +76,7 @@ export default function Order({ loaderData }: Route.ComponentProps) {
       <div className="grid items-start gap-x-16 gap-y-12 lg:grid-cols-[minmax(0,1fr)_24rem]">
         <section className="flex flex-col gap-4">
           <h2 className="text-2xl font-semibold tracking-tight font-stretch-expanded">
-            Produk
+            Products
           </h2>
           <ul className="border-t">
             {order.items.map((item) => (
@@ -110,7 +110,7 @@ export default function Order({ loaderData }: Route.ComponentProps) {
         </section>
         <section className="flex flex-col gap-4 wrap-anywhere">
           <h2 className="text-2xl font-semibold tracking-tight font-stretch-expanded">
-            Pengiriman
+            Shipping
           </h2>
           <address className="border-t pt-4 not-italic">
             <span className="font-semibold">{order.recipientName}</span>
@@ -127,7 +127,7 @@ export default function Order({ loaderData }: Route.ComponentProps) {
             {order.courier.toUpperCase()} {order.courierService}
           </p>
           <p>{order.customerEmail}</p>
-          {order.note && <p>Catatan: {order.note}</p>}
+          {order.note && <p>Note: {order.note}</p>}
         </section>
       </div>
     </div>

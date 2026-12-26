@@ -14,7 +14,7 @@ type VoucherUse = {
 
 export type VoucherResult =
   | { ok: true; voucherId: string; code: string; discount: number }
-  /** In Indonesian, for the shopper. */
+  /** For the shopper. */
   | { ok: false; message: string };
 
 /** What a voucher would take off, without using it. */
@@ -56,28 +56,28 @@ async function evaluate(
   found: typeof voucher.$inferSelect | undefined,
   { subtotal, email }: VoucherUse,
 ): Promise<VoucherResult> {
-  if (!found?.isActive) return refuse("Kode voucher tidak ditemukan.");
+  if (!found?.isActive) return refuse("This voucher code was not found.");
   const now = new Date();
   if (found.startsAt && now < found.startsAt) {
-    return refuse("Voucher ini belum mulai berlaku.");
+    return refuse("This voucher is not valid yet.");
   }
   if (found.endsAt && now >= found.endsAt) {
-    return refuse("Voucher ini sudah berakhir.");
+    return refuse("This voucher has expired.");
   }
   if (subtotal < found.minSubtotal) {
     return refuse(
-      `Voucher ini berlaku untuk belanja minimal ${formatRupiah(found.minSubtotal)}.`,
+      `This voucher needs a subtotal of at least ${formatRupiah(found.minSubtotal)}.`,
     );
   }
   if (found.usageLimit !== null && found.usedCount >= found.usageLimit) {
-    return refuse("Voucher ini sudah habis dipakai.");
+    return refuse("This voucher has been used up.");
   }
   if (
     found.perCustomerLimit !== null &&
     email !== undefined &&
     (await countUses(db, found.id, email)) >= found.perCustomerLimit
   ) {
-    return refuse("Email ini sudah mencapai batas pemakaian voucher ini.");
+    return refuse("This email address has reached the limit for this voucher.");
   }
   return {
     ok: true,

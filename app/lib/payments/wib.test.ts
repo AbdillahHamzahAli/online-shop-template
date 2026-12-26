@@ -4,7 +4,7 @@ import { formatWib, fromDokuDate, fromWibInput, toWibInput } from "./wib";
 const date = new Date("2026-12-27T17:05:00Z");
 
 it("shows a time in WIB, which can be on the next day", () => {
-  expect(formatWib(date)).toBe("Senin, 28 Desember 2026 pukul 00.05 WIB");
+  expect(formatWib(date)).toBe("Monday, 28 December 2026 at 00:05 WIB");
   expect(toWibInput(date)).toBe("2026-12-28T00:05");
 });
 

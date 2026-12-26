@@ -18,7 +18,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   const cartId = await readCartId(request, config);
   const cart = await readCart(context.get(dbContext), cartId);
   // The cart page says what is wrong with it.
-  if (!cart.isReady) throw redirect("/keranjang");
+  if (!cart.isReady) throw redirect("/cart");
   return { isOpen: true as const, cart, orderId: crypto.randomUUID() };
 }
 
@@ -28,7 +28,7 @@ export async function action({ request, context }: Route.ActionArgs) {
   const form = parseForm(checkoutActionSchema, await request.formData());
   if (!form.ok) return form;
   if (!config.rajaOngkir) {
-    return { ok: false as const, formError: "Checkout sedang tutup." };
+    return { ok: false as const, formError: "Checkout is closed." };
   }
 
   const cartId = await readCartId(request, config);
@@ -43,7 +43,7 @@ export async function action({ request, context }: Route.ActionArgs) {
 
   const placed = await placeOrder(db, config.rajaOngkir, cartId, form.data);
   if (!placed.ok) return placed;
-  throw redirect(`/pesanan/${placed.orderId}`);
+  throw redirect(`/orders/${placed.orderId}`);
 }
 
 export function clientAction({ serverAction }: Route.ClientActionArgs) {
@@ -66,7 +66,7 @@ export default function Checkout(props: Route.ComponentProps) {
   return (
     <div className="mx-auto flex w-full max-w-7xl flex-col gap-10 px-4 pt-12 md:px-8 md:pt-16">
       <h1 className="text-4xl font-semibold tracking-tight font-stretch-expanded md:text-6xl">
-        {loaderData.isOpen ? "Checkout" : "Checkout sedang tutup"}
+        {loaderData.isOpen ? "Checkout" : "Checkout is closed"}
       </h1>
       {loaderData.isOpen ? (
         <CheckoutForm
@@ -77,14 +77,14 @@ export default function Checkout(props: Route.ComponentProps) {
       ) : (
         <div className="flex flex-col items-start gap-6">
           <p className="max-w-prose">
-            Kami belum bisa menerima pesanan karena ongkos kirim sedang tidak
-            bisa dihitung. Isi keranjang Anda tetap tersimpan.
+            We cannot take orders right now, because shipping costs cannot be
+            calculated. Your cart is saved.
           </p>
           <Link
-            to="/keranjang"
+            to="/cart"
             className={cn(buttonVariants({ size: "lg" }), "h-11 px-5")}
           >
-            Kembali ke keranjang
+            Back to cart
           </Link>
         </div>
       )}

@@ -53,10 +53,10 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
         </h1>
         <p className="max-w-prose">{advice}</p>
         <Link
-          to="/produk"
+          to="/products"
           className={cn(buttonVariants({ size: "lg" }), "h-11 px-5")}
         >
-          Lihat semua produk
+          View all products
         </Link>
       </div>
     </StoreShell>
@@ -66,12 +66,12 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
 function describe(error: unknown) {
   return isRouteErrorResponse(error) && error.status === 404
     ? {
-        title: "Halaman tidak ditemukan",
+        title: "Page not found",
         advice:
-          "Alamatnya mungkin salah, atau produknya sudah tidak dijual lagi.",
+          "The address may be wrong, or the product is no longer sold.",
       }
     : {
-        title: "Halaman gagal dimuat",
-        advice: "Muat ulang halaman ini, atau coba lagi beberapa saat lagi.",
+        title: "This page could not be loaded",
+        advice: "Reload this page, or try again in a few moments.",
       };
 }

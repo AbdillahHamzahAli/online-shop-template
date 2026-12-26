@@ -98,13 +98,13 @@ async function findShipping(
     return {
       ok: false,
       formError:
-        "Ongkos kirim sedang tidak bisa dihitung. Coba lagi beberapa saat lagi.",
+        "Shipping costs cannot be calculated right now. Try again in a few moments.",
     };
   }
   const destination =
     places.ok && places.data.find(({ id }) => id === destinationId);
   if (!destination) {
-    return fieldError("destinationId", "Cari dan pilih kelurahan lagi.");
+    return fieldError("destinationId", "Search for the subdistrict and choose it again.");
   }
   const rate =
     rates.ok &&
@@ -113,7 +113,7 @@ async function findShipping(
         courier === input.rate.courier && service === input.rate.service,
     );
   if (!rate) {
-    return fieldError("rate", "Pengiriman ini tidak tersedia lagi. Pilih yang lain.");
+    return fieldError("rate", "This shipping option is no longer available. Choose another one.");
   }
   return { ok: true, destination, rate };
 }
@@ -141,7 +141,7 @@ async function createOrder(
   if (total !== input.expectedTotal) {
     throw new OrderRefused({
       ok: false,
-      formError: `Totalnya berubah menjadi ${formatRupiah(total)}. Periksa rinciannya, lalu buat pesanan lagi.`,
+      formError: `The total changed to ${formatRupiah(total)}. Check the details, then place the order again.`,
       voucher: voucher && { code: voucher.code, discount },
     });
   }
@@ -252,5 +252,5 @@ function fieldError(field: string, message: string): Refusal {
 
 const cartChanged: Refusal = {
   ok: false,
-  formError: "Isi keranjang berubah. Periksa keranjang, lalu coba lagi.",
+  formError: "Your cart has changed. Check it, then try again.",
 };

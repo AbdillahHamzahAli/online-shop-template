@@ -7,7 +7,8 @@ export const rateKey = ({ courier, service }: Rate) => `${courier}:${service}`;
 
 function describeDays(days: string | null): string | null {
   if (days === null) return null;
-  return days === "0" ? "sampai di hari yang sama" : `perkiraan ${days} hari`;
+  if (days === "0") return "arrives the same day";
+  return `about ${days} ${days === "1" ? "day" : "days"}`;
 }
 
 type RateOptionsProps = {
@@ -21,7 +22,7 @@ export function RateOptions(props: RateOptionsProps) {
   const { rates, chosen, onChange, error } = props;
   return (
     <fieldset className="flex flex-col gap-3">
-      <legend className="sr-only">Pengiriman</legend>
+      <legend className="sr-only">Shipping</legend>
       <div className="flex flex-col">
         {rates.map((rate) => (
           <label

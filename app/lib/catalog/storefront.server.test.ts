@@ -4,8 +4,6 @@ import { category, product, productImage, productVariant } from "~/db/schema";
 import { createTestDb } from "~/test/db.server";
 import {
   findStoreProduct,
-  listCategoryCovers,
-  listNewestProducts,
   listStoreCategories,
   listStoreProducts,
   storeFilters,
@@ -87,9 +85,7 @@ describe("what shoppers can see", () => {
       expect(await findStoreProduct(db, status)).toBeUndefined();
     }
     expect(await list()).toMatchObject({ products: [], total: 0 });
-    expect(await listNewestProducts(db, 5)).toEqual([]);
     expect(await listStoreCategories(db)).toEqual([]);
-    expect(await listCategoryCovers(db)).toEqual(new Map());
   });
 
   it("leaves inactive variants out of prices, stock, and the page", async () => {
@@ -130,12 +126,12 @@ describe("listStoreProducts", () => {
       { price: 1, isActive: false },
     ]);
     expect(await listSlugs()).toEqual(["costly", "cheap", "middle"]);
-    expect(await listSlugs("urut=termurah")).toEqual([
+    expect(await listSlugs("sort=lowest-price")).toEqual([
       "cheap",
       "middle",
       "costly",
     ]);
-    expect(await listSlugs("urut=termahal")).toEqual([
+    expect(await listSlugs("sort=highest-price")).toEqual([
       "costly",
       "middle",
       "cheap",
@@ -156,31 +152,27 @@ describe("listStoreProducts", () => {
     const categoryId = await addCategory("Mouse");
     await addProduct("a", { categoryId });
     await addProduct("b");
-    expect(await listSlugs("kategori=mouse")).toEqual(["a"]);
-    expect(await listSlugs("kategori=unknown")).toEqual([]);
+    expect(await listSlugs("category=mouse")).toEqual(["a"]);
+    expect(await listSlugs("category=unknown")).toEqual([]);
   });
 
   it("splits into pages and ignores invalid values", async () => {
     for (let i = 0; i < 25; i++) await addProduct(`p${i}`);
-    expect(await listSlugs("halaman=2")).toEqual(["p0"]);
-    expect(await list("halaman=99")).toMatchObject({ page: 2, pageCount: 2 });
-    expect(await list("halaman=x&urut=x")).toMatchObject({ page: 1 });
+    expect(await listSlugs("page=2")).toEqual(["p0"]);
+    expect(await list("page=99")).toMatchObject({ page: 2, pageCount: 2 });
+    expect(await list("page=x&sort=x")).toMatchObject({ page: 1 });
   });
 });
 
-it("counts visible products per category and picks the newest cover", async () => {
+it("counts visible products per category", async () => {
   const mouse = await addCategory("Mouse");
   const keyboard = await addCategory("Keyboard");
-  await addImage(await addProduct("old", { categoryId: mouse }), "old.png");
-  const newer = await addProduct("newer", { categoryId: mouse });
-  await addImage(newer, "second.png", 1);
-  await addImage(newer, "main.png", 0);
-  await addProduct("no-image", { categoryId: mouse });
+  await addProduct("a", { categoryId: mouse });
+  await addProduct("b", { categoryId: mouse });
   await addProduct("k", { categoryId: keyboard });
 
   expect(await listStoreCategories(db)).toEqual([
     { name: "Keyboard", slug: "keyboard", productCount: 1 },
-    { name: "Mouse", slug: "mouse", productCount: 3 },
+    { name: "Mouse", slug: "mouse", productCount: 2 },
   ]);
-  expect(await listCategoryCovers(db)).toEqual(new Map([["mouse", "main.png"]]));
 });

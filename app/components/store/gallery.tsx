@@ -30,7 +30,7 @@ export function Gallery({ images, variantId, productName }: GalleryProps) {
             <li key={image.id}>
               <button
                 type="button"
-                aria-label={`Tampilkan foto ${index + 1}`}
+                aria-label={`Show photo ${index + 1}`}
                 aria-pressed={image === shown}
                 onClick={() => setPickedId(image.id)}
                 className="block w-full border border-transparent outline-offset-4 focus-visible:outline-2 focus-visible:outline-ring aria-pressed:border-foreground"

@@ -49,14 +49,14 @@ export function VoucherField(props: VoucherFieldProps) {
       <div className="flex min-h-11 items-center justify-between gap-4">
         <input type="hidden" name="voucherCode" value={value.code} />
         <p role="status" className="min-w-0 wrap-anywhere">
-          Voucher <span className="font-semibold">{value.code}</span> dipakai.
+          Voucher <span className="font-semibold">{value.code}</span> applied.
         </p>
         <Button
           variant="link"
           className="h-11 px-0 underline"
           onClick={() => onChange(null)}
         >
-          Hapus<span className="sr-only"> voucher</span>
+          Remove<span className="sr-only"> voucher</span>
         </Button>
       </div>
     );
@@ -69,7 +69,7 @@ export function VoucherField(props: VoucherFieldProps) {
   const message = refusal ?? (isFresh ? undefined : error);
   return (
     <Field data-invalid={message ? true : undefined}>
-      <FieldLabel htmlFor="voucher">Kode voucher (opsional)</FieldLabel>
+      <FieldLabel htmlFor="voucher">Voucher code (optional)</FieldLabel>
       <div className="flex gap-3">
         <Input
           id="voucher"
@@ -98,7 +98,7 @@ export function VoucherField(props: VoucherFieldProps) {
           onClick={check}
           className="h-11 border-input px-5"
         >
-          {isPending ? "Memeriksa…" : "Pakai"}
+          {isPending ? "Checking…" : "Apply"}
         </Button>
       </div>
       <FieldError id="voucher-error">{message}</FieldError>

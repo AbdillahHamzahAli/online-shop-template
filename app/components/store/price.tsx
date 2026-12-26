@@ -14,12 +14,12 @@ export function Price(props: PriceProps) {
   return (
     <p className={cn("flex flex-wrap items-baseline gap-x-2", className)}>
       <span className="font-semibold">
-        {isLowest && "Mulai "}
+        {isLowest && "From "}
         {formatRupiah(price)}
       </span>
       {compareAtPrice !== null && (
         <span className="text-[0.8em] text-muted-foreground">
-          <span className="sr-only">Harga sebelum diskon </span>
+          <span className="sr-only">Price before discount </span>
           <s>{formatRupiah(compareAtPrice)}</s>
         </span>
       )}

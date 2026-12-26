@@ -36,25 +36,25 @@ export function PaymentPanel({
         id="payment-title"
         className="text-2xl font-semibold tracking-tight font-stretch-expanded"
       >
-        Pembayaran
+        Payment
       </h2>
       {isTimeUp ? (
         <p>
-          Batas waktu pembayaran sudah lewat. Jika Anda sudah membayar, status
-          pesanan ini segera diperbarui.
+          The time to pay is over. If you have already paid, this order will be
+          updated soon.
         </p>
       ) : !isPaymentOpen ? (
-        <p>Pembayaran belum dibuka. Hubungi toko untuk membayar pesanan ini.</p>
+        <p>Payment is not open yet. Contact the store to pay for this order.</p>
       ) : (
         <>
           <p>
-            Bayar <strong>{formatRupiah(order.total)}</strong> sebelum{" "}
+            Pay <strong>{formatRupiah(order.total)}</strong> before{" "}
             <time dateTime={order.expiresAt.toISOString()}>
               {formatWib(order.expiresAt)}
             </time>
-            . Setelah itu pesanan dibatalkan otomatis.
+            . After that, the order is cancelled automatically.
           </p>
-          <fetcher.Form method="post" action={`/pesanan/${order.id}/bayar`}>
+          <fetcher.Form method="post" action={`/orders/${order.id}/pay`}>
             <Button
               type="submit"
               size="lg"
@@ -62,8 +62,8 @@ export function PaymentPanel({
               disabled={fetcher.state !== "idle"}
             >
               {fetcher.state === "idle"
-                ? "Bayar sekarang"
-                : "Membuka pembayaran..."}
+                ? "Pay now"
+                : "Opening payment..."}
             </Button>
           </fetcher.Form>
           {error && (
@@ -72,8 +72,8 @@ export function PaymentPanel({
             </p>
           )}
           <p className="text-sm">
-            Sudah membayar? Status di halaman ini berubah sendiri setelah
-            pembayaran kami terima.
+            Already paid? This page updates by itself once we receive your
+            payment.
           </p>
         </>
       )}
@@ -92,7 +92,7 @@ function useOrderRefresh(orderId: string) {
     if (document.visibilityState !== "visible" || state !== "idle") return;
     if (withCheck) {
       // Not a fetcher: one that fails replaces the page with an error.
-      await fetch(`/pesanan/${orderId}/cek-bayar`, { method: "POST" }).catch(
+      await fetch(`/orders/${orderId}/check-payment`, { method: "POST" }).catch(
         () => {},
       );
     }

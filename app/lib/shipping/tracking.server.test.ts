@@ -64,8 +64,8 @@ it("asks for the parcel and returns its events, newest first", async () => {
     delivered: false,
     status: "ON PROCESS",
     events: [
-      { time: "27 Des 2026, 09.30", description: "Departed", place: "BANDUNG" },
-      { time: "26 Des 2026, 08.00", description: "Received", place: "BANDUNG" },
+      { time: "27 Dec 2026, 09:30", description: "Departed", place: "BANDUNG" },
+      { time: "26 Dec 2026, 08:00", description: "Received", place: "BANDUNG" },
     ],
   });
   const [url, init] = fetchMock.mock.calls[0];

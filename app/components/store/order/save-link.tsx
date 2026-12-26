@@ -10,31 +10,31 @@ export function SaveLink({ link }: { link: string }) {
   async function copy() {
     try {
       await navigator.clipboard.writeText(link);
-      setMessage("Tautan disalin.");
+      setMessage("Link copied.");
     } catch {
       inputRef.current?.select();
-      setMessage("Tautan gagal disalin. Salin sendiri dari kolom di atas.");
+      setMessage("The link could not be copied. Copy it from the field above.");
     }
   }
 
   return (
     <section className="flex max-w-xl flex-col gap-3 border border-foreground p-5">
-      <h2 className="text-lg font-semibold">Simpan tautan pesanan ini</h2>
+      <h2 className="text-lg font-semibold">Save the link to this order</h2>
       <p>
-        Hanya lewat tautan ini Anda bisa membuka pesanan lagi. Jangan bagikan ke
-        orang lain, karena alamat Anda ada di dalamnya.
+        You can only open this order again with this link. Do not share it,
+        because the page shows your address.
       </p>
       <div className="flex gap-3">
         <Input
           ref={inputRef}
           readOnly
           value={link}
-          aria-label="Tautan pesanan"
+          aria-label="Order link"
           onFocus={(event) => event.target.select()}
           className="h-11 md:text-base"
         />
         <Button className="h-11 px-5" onClick={() => void copy()}>
-          Salin
+          Copy
         </Button>
       </div>
       <p role="status" className="text-sm empty:hidden">

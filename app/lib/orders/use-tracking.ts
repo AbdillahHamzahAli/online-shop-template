@@ -23,7 +23,7 @@ export function useTracking({
     if (!enabled) return;
     const controller = new AbortController();
     setTracking(undefined);
-    fetch(`/pesanan/${orderId}/lacak`, { signal: controller.signal })
+    fetch(`/orders/${orderId}/tracking`, { signal: controller.signal })
       .then((response) => {
         if (!response.ok) throw new Error(`Status ${response.status}`);
         return response.json() as Promise<Tracking>;

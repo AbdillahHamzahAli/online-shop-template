@@ -37,7 +37,7 @@ export function VariantPicker(props: VariantPickerProps) {
               <span className={isSoldOut ? "line-through" : undefined}>
                 {value}
               </span>
-              {isSoldOut && <span className="sr-only">, stok habis</span>}
+              {isSoldOut && <span className="sr-only">, sold out</span>}
             </label>
           );
         })}

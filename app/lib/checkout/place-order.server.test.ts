@@ -189,7 +189,7 @@ describe("placeOrder", () => {
     expect(results.filter(({ ok }) => ok)).toHaveLength(1);
     expect(results.find(({ ok }) => !ok)).toEqual({
       ok: false,
-      fieldErrors: { voucherCode: ["Voucher ini sudah habis dipakai."] },
+      fieldErrors: { voucherCode: ["This voucher has been used up."] },
     });
     expect(await usesOf(id)).toBe(1);
     const stocks = [
@@ -239,7 +239,7 @@ describe("when something changed since the shopper looked", () => {
     const result = await placeOrder(db, config, cartId, input);
     expect(result).toMatchObject({
       ok: false,
-      formError: expect.stringMatching(/berubah menjadi Rp\s225\.000/),
+      formError: expect.stringMatching(/changed to Rp\s225\.000/),
       voucher: null,
     });
     await expectNothingHappened(input.orderId, cartId, variantId);
@@ -255,7 +255,7 @@ describe("when something changed since the shopper looked", () => {
     const { cartId, variantId, input } = await fillCart();
     const wrong = { ...input, voucherCode: code };
     expect(await placeOrder(db, config, cartId, wrong)).toMatchObject({
-      formError: expect.stringMatching(/berubah menjadi Rp\s170\.000/),
+      formError: expect.stringMatching(/changed to Rp\s170\.000/),
       voucher: { code, discount: 50_000 },
     });
     expect(await usesOf(id)).toBe(0);
@@ -269,7 +269,7 @@ describe("when something changed since the shopper looked", () => {
       .set({ stock: 1 })
       .where(eq(productVariant.id, variantId));
     expect(await placeOrder(db, config, cartId, input)).toMatchObject({
-      formError: expect.stringMatching(/Isi keranjang berubah/),
+      formError: expect.stringMatching(/Your cart has changed/),
     });
     await expectNothingHappened(input.orderId, cartId, variantId, 1);
     expect(await placeOrder(db, config, null, input)).toMatchObject({

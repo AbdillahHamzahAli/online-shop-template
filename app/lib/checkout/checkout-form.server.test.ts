@@ -55,24 +55,24 @@ it.each(["0211234567", "0812345", "08123456789012", "abc"])(
   (phone) => {
     expect(parse({ ...valid, phone })).toMatchObject({
       ok: false,
-      fieldErrors: { phone: [expect.stringMatching(/nomor HP/)] },
+      fieldErrors: { phone: [expect.stringMatching(/mobile number/)] },
     });
   },
 );
 
-it("explains every empty field in Indonesian", () => {
+it("explains every empty field", () => {
   const { intent, orderId } = valid;
   expect(parse({ intent, orderId })).toEqual({
     ok: false,
     formError: undefined,
     fieldErrors: {
-      email: ["Wajib diisi."],
-      recipientName: ["Wajib diisi."],
-      phone: ["Wajib diisi."],
-      street: ["Wajib diisi."],
-      destinationId: ["Pilih kelurahan dari hasil pencarian."],
-      destinationSearch: ["Wajib diisi."],
-      rate: ["Pilih pengiriman."],
+      email: ["This field is required."],
+      recipientName: ["This field is required."],
+      phone: ["This field is required."],
+      street: ["This field is required."],
+      destinationId: ["Choose a subdistrict from the search results."],
+      destinationSearch: ["This field is required."],
+      rate: ["Choose a shipping option."],
     },
   });
 });

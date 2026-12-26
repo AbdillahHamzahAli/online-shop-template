@@ -45,7 +45,7 @@ it("redirects to the payment page", async () => {
 
 it("goes back to an order that is not waiting for payment", async () => {
   expect(await locationOf({ ok: false, reason: "closed" })).toBe(
-    `/pesanan/${orderId}`,
+    `/orders/${orderId}`,
   );
 });
 

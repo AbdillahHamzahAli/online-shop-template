@@ -59,7 +59,7 @@ export function CheckoutForm(props: CheckoutFormProps) {
   }, [failure, isPending]);
 
   const loadRatesFor = (id: number) =>
-    void ratesFetcher.load(`/checkout/ongkir?tujuan=${id}`);
+    void ratesFetcher.load(`/checkout/rates?destination=${id}`);
 
   return (
     <Form
@@ -78,7 +78,7 @@ export function CheckoutForm(props: CheckoutFormProps) {
       <input type="hidden" name="orderId" value={orderId} />
       <input type="hidden" name="expectedTotal" value={total ?? ""} />
       <div className="flex min-w-0 flex-col gap-12">
-        <Section title="Kontak">
+        <Section title="Contact">
           <TextField
             name="email"
             label="Email"
@@ -89,17 +89,17 @@ export function CheckoutForm(props: CheckoutFormProps) {
           />
           <TextField
             name="phone"
-            label="Nomor HP"
+            label="Mobile number"
             type="tel"
             autoComplete="tel"
             maxLength={20}
             errors={errors}
           />
         </Section>
-        <Section title="Alamat pengiriman">
+        <Section title="Shipping address">
           <TextField
             name="recipientName"
-            label="Nama penerima"
+            label="Recipient name"
             autoComplete="name"
             maxLength={100}
             errors={errors}
@@ -116,14 +116,14 @@ export function CheckoutForm(props: CheckoutFormProps) {
           />
           <TextField
             name="street"
-            label="Jalan, nomor rumah, RT/RW"
+            label="Street, house number, RT/RW"
             autoComplete="street-address"
             maxLength={300}
             isLong
             errors={errors}
           />
         </Section>
-        <Section title="Pengiriman">
+        <Section title="Shipping">
           {rates.length > 0 ? (
             <RateOptions
               rates={rates}
@@ -133,9 +133,9 @@ export function CheckoutForm(props: CheckoutFormProps) {
             />
           ) : (
             <div role="status" className="flex flex-col items-start gap-3">
-              {!destination && <p>Pilih kelurahan dulu untuk melihat ongkos kirim.</p>}
+              {!destination && <p>Choose a subdistrict first to see shipping costs.</p>}
               {destination && ratesFetcher.state !== "idle" && (
-                <p>Menghitung ongkos kirim…</p>
+                <p>Calculating shipping costs…</p>
               )}
               {destination &&
                 ratesFetcher.state === "idle" &&
@@ -147,7 +147,7 @@ export function CheckoutForm(props: CheckoutFormProps) {
                       className="h-11 border-input px-5"
                       onClick={() => loadRatesFor(destination.id)}
                     >
-                      Coba lagi
+                      Try again
                     </Button>
                   </>
                 )}
@@ -156,7 +156,7 @@ export function CheckoutForm(props: CheckoutFormProps) {
           )}
           <TextField
             name="note"
-            label="Catatan (opsional)"
+            label="Note (optional)"
             autoComplete="off"
             maxLength={300}
             isLong
@@ -166,11 +166,11 @@ export function CheckoutForm(props: CheckoutFormProps) {
       </div>
 
       <section
-        aria-label="Ringkasan pesanan"
+        aria-label="Order summary"
         className="flex flex-col gap-6 lg:sticky lg:top-8"
       >
         <h2 className="text-2xl font-semibold tracking-tight font-stretch-expanded">
-          Ringkasan
+          Summary
         </h2>
         <ul className="flex flex-col gap-3 border-y py-4 text-sm">
           {cart.lines.map((line) => (
@@ -196,7 +196,7 @@ export function CheckoutForm(props: CheckoutFormProps) {
           }
           error={
             hasUnusedVoucher
-              ? "Tekan Pakai untuk memakai voucher ini, atau kosongkan."
+              ? "Press Apply to use this voucher, or clear the field."
               : errors.voucherCode?.[0]
           }
         />
@@ -217,11 +217,11 @@ export function CheckoutForm(props: CheckoutFormProps) {
           </p>
         )}
         <Button type="submit" disabled={isPending} className="h-12 text-base">
-          {isPending ? "Membuat pesanan…" : "Buat pesanan"}
+          {isPending ? "Placing order…" : "Place order"}
         </Button>
         <p className="text-sm">
-          Pembayaran dilakukan setelah pesanan dibuat. Stok disimpan untuk Anda
-          selama 24 jam.
+          You pay after placing the order. We hold the stock for you for 24
+          hours.
         </p>
       </section>
     </Form>

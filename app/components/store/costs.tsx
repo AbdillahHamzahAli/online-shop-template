@@ -18,8 +18,8 @@ export function Costs(props: CostsProps) {
       {voucherCode && (
         <Row label={`Voucher ${voucherCode}`}>-{formatRupiah(discount)}</Row>
       )}
-      <Row label="Ongkos kirim">
-        {shippingCost === null ? "Belum dihitung" : formatRupiah(shippingCost)}
+      <Row label="Shipping">
+        {shippingCost === null ? "Not calculated yet" : formatRupiah(shippingCost)}
       </Row>
       <Row label="Total" className="mt-2 border-t pt-4 text-xl font-semibold">
         {formatRupiah(total)}

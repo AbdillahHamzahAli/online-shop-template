@@ -100,7 +100,7 @@ async function askCourier(
   return { state: "found", delivered, status: summary.status, events };
 }
 
-const dateTime = new Intl.DateTimeFormat("id-ID", {
+const dateTime = new Intl.DateTimeFormat("en-GB", {
   dateStyle: "medium",
   timeStyle: "short",
   timeZone: "UTC",

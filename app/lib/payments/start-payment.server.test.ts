@@ -67,7 +67,7 @@ it("creates a page for the total that closes with the order", async () => {
     order: {
       amount: order.total,
       invoice_number: saved.invoiceNumber,
-      callback_url: `https://shop.test/pesanan/${order.id}`,
+      callback_url: `https://shop.test/orders/${order.id}`,
       line_items: [{ quantity: 1, price: order.total }],
     },
     payment: { payment_due_date: 90 },

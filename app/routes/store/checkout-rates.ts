@@ -7,13 +7,13 @@ import type { Route } from "./+types/checkout-rates";
 
 const notServed = {
   ok: false as const,
-  formError: "Belum ada kurir yang melayani alamat ini.",
+  formError: "No courier delivers to this address yet.",
 };
 
-/** `/checkout/ongkir?tujuan=17473`: what it costs to send the cart there. */
+/** `/checkout/rates?destination=17473`: what it costs to send the cart there. */
 export async function loader({ request, url, context }: Route.LoaderArgs) {
   const config = context.get(configContext);
-  const destinationId = Number(url.searchParams.get("tujuan"));
+  const destinationId = Number(url.searchParams.get("destination"));
   const cartId = await readCartId(request, config);
   const { weightGrams } = await readCart(context.get(dbContext), cartId);
   if (
@@ -35,7 +35,7 @@ export async function loader({ request, url, context }: Route.LoaderArgs) {
   if (found.ok || found.reason === "notFound") return notServed;
   return {
     ok: false as const,
-    formError: "Ongkos kirim gagal dihitung. Coba lagi beberapa saat lagi.",
+    formError: "Shipping costs could not be calculated. Try again in a few moments.",
   };
 }
 

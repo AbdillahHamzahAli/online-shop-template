@@ -61,10 +61,10 @@ describe("addToCart", () => {
   it("keeps to the stock, counting what is in the cart", async () => {
     const { cartId, variantId } = await fillCart(2, 3);
     expect(await addToCart(db, cartId, { variantId, quantity: 2 })).toEqual(
-      refused("Stok tinggal 3. 2 sudah ada di keranjang."),
+      refused("Only 3 left. You already have 2 in your cart."),
     );
     expect(await addToCart(db, null, { variantId, quantity: 4 })).toEqual(
-      refused("Stok tinggal 3."),
+      refused("Only 3 left."),
     );
     expect(await countCartUnits(db, cartId)).toBe(2);
   });
@@ -78,7 +78,7 @@ describe("addToCart", () => {
       .where(eq(product.id, draft.productId));
     for (const variantId of [hidden.id, draft.id, crypto.randomUUID()]) {
       expect(await addToCart(db, null, { variantId, quantity: 1 })).toEqual(
-        refused("Produk ini tidak dijual lagi."),
+        refused("This product is no longer sold."),
       );
     }
   });
@@ -90,7 +90,7 @@ describe("changing a cart", () => {
     const set = (quantity: number) =>
       setQuantity(db, cartId, { variantId, quantity });
     expect(await set(3)).toEqual({ ok: true });
-    expect(await set(4)).toEqual(refused("Stok tinggal 3."));
+    expect(await set(4)).toEqual(refused("Only 3 left."));
     expect(await countCartUnits(db, cartId)).toBe(3);
   });
 

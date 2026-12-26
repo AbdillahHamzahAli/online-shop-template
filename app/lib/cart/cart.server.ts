@@ -116,7 +116,7 @@ export function addToCart(
     if (inCart + quantity > variant.stock) {
       return refuse(
         inCart > 0
-          ? `${describeStock(variant.stock)} ${formatNumber(inCart)} sudah ada di keranjang.`
+          ? `${describeStock(variant.stock)} You already have ${formatNumber(inCart)} in your cart.`
           : describeStock(variant.stock),
       );
     }
@@ -213,11 +213,11 @@ const isItem = (cartId: string, variantId: string) =>
   and(eq(cartItem.cartId, cartId), eq(cartItem.variantId, variantId));
 
 const describeStock = (stock: number) =>
-  stock === 0 ? "Stok habis." : `Stok tinggal ${formatNumber(stock)}.`;
+  stock === 0 ? "Sold out." : `Only ${formatNumber(stock)} left.`;
 
 function refuse(formError: string): { ok: false; formError: string } {
   return { ok: false, formError };
 }
 
-const notSold = refuse("Produk ini tidak dijual lagi.");
-const notInCart = refuse("Produk ini sudah tidak ada di keranjang.");
+const notSold = refuse("This product is no longer sold.");
+const notInCart = refuse("This product is no longer in your cart.");

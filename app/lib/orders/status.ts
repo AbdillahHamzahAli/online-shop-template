@@ -25,12 +25,12 @@ export function canMove(from: OrderStatus, to: OrderStatus): boolean {
 
 /** For shoppers. */
 export const orderStatusLabels: Record<OrderStatus, string> = {
-  pending_payment: "Menunggu pembayaran",
-  paid: "Sudah dibayar",
-  processing: "Sedang disiapkan",
-  shipped: "Dalam pengiriman",
-  completed: "Selesai",
-  cancelled: "Dibatalkan",
-  expired: "Kedaluwarsa",
-  refunded: "Dana dikembalikan",
+  pending_payment: "Awaiting payment",
+  paid: "Paid",
+  processing: "Being prepared",
+  shipped: "On its way",
+  completed: "Completed",
+  cancelled: "Cancelled",
+  expired: "Expired",
+  refunded: "Refunded",
 };

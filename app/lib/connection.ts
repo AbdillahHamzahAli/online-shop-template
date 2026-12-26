@@ -21,5 +21,5 @@ const connectionLost: {
   fieldErrors?: undefined;
 } = {
   ok: false,
-  formError: "Koneksi terputus. Periksa internet Anda, lalu coba lagi.",
+  formError: "Connection lost. Check your internet, then try again.",
 };

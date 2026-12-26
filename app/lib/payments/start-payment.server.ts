@@ -157,15 +157,15 @@ function checkoutBody(storeUrl: string, order: Order, payment: Payment) {
       amount: payment.amount,
       invoice_number: payment.invoiceNumber,
       currency: "IDR",
-      callback_url: `${storeUrl}/pesanan/${order.id}`,
-      language: "ID",
+      callback_url: `${storeUrl}/orders/${order.id}`,
+      language: "EN",
       auto_redirect: true,
       // One line for the whole order: it always matches the amount, whatever
       // the discount and shipping costs are.
       line_items: [
         {
           id: payment.invoiceNumber,
-          name: `Pesanan ${plain(orderNumber)}`,
+          name: `Order ${plain(orderNumber)}`,
           quantity: 1,
           price: payment.amount,
         },

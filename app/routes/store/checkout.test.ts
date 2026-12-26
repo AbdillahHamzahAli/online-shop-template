@@ -80,12 +80,12 @@ it("is closed without a shipping service", async () => {
   const form = { intent: "check-voucher", voucherCode: "SAVE" };
   expect(await action(visit(closed, cookie, form))).toEqual({
     ok: false,
-    formError: "Checkout sedang tutup.",
+    formError: "Checkout is closed.",
   });
 });
 
 it("sends shoppers without anything to order to the cart", async () => {
-  expect(await thrown(loader(visit(open)))).toBe("/keranjang");
+  expect(await thrown(loader(visit(open)))).toBe("/cart");
 });
 
 it("orders the cart in the cookie and goes to the order", async () => {
@@ -105,9 +105,9 @@ it("orders the cart in the cookie and goes to the order", async () => {
     expectedTotal: "120000",
   };
   const place = () => thrown(action(visit(open, cookie, form)));
-  expect(await place()).toBe(`/pesanan/${page.orderId}`);
+  expect(await place()).toBe(`/orders/${page.orderId}`);
   // Sent again, e.g. because the first answer got lost.
-  expect(await place()).toBe(`/pesanan/${page.orderId}`);
+  expect(await place()).toBe(`/orders/${page.orderId}`);
   expect(await findOrder(db, page.orderId)).toMatchObject({
     customerEmail: "buyer@example.test",
     total: 120_000,
