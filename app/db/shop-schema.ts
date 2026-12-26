@@ -370,7 +370,7 @@ export const payment = pgTable(
       .references(() => order.id, { onDelete: "restrict" }),
     /** DOKU order.invoice_number: at most 30 characters, no symbols. */
     invoiceNumber: varchar("invoice_number", { length: 30 }).notNull().unique(),
-    /** Request-Id header. Reuse the same value when retrying the request. */
+    /** Request-Id header. DOKU refuses a value that was used before. */
     requestId: varchar("request_id", { length: 128 }).notNull().unique(),
     status: paymentStatus("status").default("pending").notNull(),
     amount: rupiah("amount").notNull(),
@@ -427,7 +427,7 @@ export const refund = pgTable(
     paymentId: uuid("payment_id")
       .notNull()
       .references(() => payment.id, { onDelete: "restrict" }),
-    /** Request-Id header. Reuse the same value when retrying the request. */
+    /** Made by the refund form, so sending it twice creates one refund. */
     requestId: varchar("request_id", { length: 128 }).notNull().unique(),
     method: refundMethod("method").notNull(),
     status: refundStatus("status").default("pending").notNull(),
