@@ -5,10 +5,9 @@ import {
   MAX_IMAGES_PER_REQUEST,
 } from "~/components/admin/images/limits";
 import type { Db } from "~/db/client.server";
-import { product, productImage, productVariant } from "~/db/schema";
+import { productImage, productVariant } from "~/db/schema";
 import type { ActionResult } from "~/lib/form";
-
-type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
+import { lockProduct } from "./lock-product.server";
 
 /** The accepted formats: file extension in the R2 key and content type. */
 const contentTypes = {
@@ -193,7 +192,7 @@ export function updateImage(
       .where(isImageOf(productId, imageId))
       .returning({ id: productImage.id });
     return updated.length > 0
-      ? { ok: true, message: "Image saved." }
+      ? { ok: true, message: "Image saved" }
       : imageNotFound;
   });
 }
@@ -229,7 +228,7 @@ export function moveImage(
     const place = reordered.indexOf(moved) + 1;
     return {
       ok: true,
-      message: `Image moved to position ${place} of ${images.length}.`,
+      message: `Image moved to position ${place} of ${images.length}`,
     };
   });
 }
@@ -245,7 +244,7 @@ export async function deleteImage(
     .returning({ r2Key: productImage.r2Key });
   if (!deleted) return imageNotFound;
   await deleteObject(bucket, deleted.r2Key);
-  return { ok: true, message: "Image deleted." };
+  return { ok: true, message: "Image deleted" };
 }
 
 const imageNotFound: ActionResult = {
@@ -265,15 +264,6 @@ function isImageOf(productId: string, imageId: string) {
     eq(productImage.id, imageId),
     eq(productImage.productId, productId),
   );
-}
-
-/** Makes concurrent changes to the images of one product take turns. */
-function lockProduct(tx: Tx, productId: string) {
-  return tx
-    .select({ id: product.id })
-    .from(product)
-    .where(eq(product.id, productId))
-    .for("update");
 }
 
 /** Nothing refers to the object any more, so a failure is only logged. */

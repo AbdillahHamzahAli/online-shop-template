@@ -93,7 +93,7 @@ function AdminShell({ admin, children }: AdminShellProps) {
         </Sidebar>
         <SidebarInset className="min-w-0">
           <header className="sticky top-0 z-10 flex h-12 items-center gap-2 border-b bg-background px-4 md:hidden">
-            <SidebarTrigger size="icon-lg" className="-ml-2" />
+            <SidebarTrigger size="icon-lg" className="-ml-3 size-11" />
             <span className="font-semibold">Toko Online</span>
           </header>
           <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 p-4 md:p-6">

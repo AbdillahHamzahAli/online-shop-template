@@ -71,7 +71,7 @@ export function UploadImages() {
       send(waiting[0]);
     } else if (stored > 0) {
       toast.add({
-        title: stored === 1 ? "1 image uploaded." : `${stored} images uploaded.`,
+        title: stored === 1 ? "1 image uploaded" : `${stored} images uploaded`,
         type: "success",
       });
     }
