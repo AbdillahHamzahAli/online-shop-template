@@ -12,7 +12,9 @@
     "auth:generate": "bunx auth@1.7.32 generate --config scripts/auth-cli.ts --output app/db/auth-schema.ts --yes",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
-    "db:studio": "drizzle-kit studio"
+    "db:studio": "drizzle-kit studio",
+    "db:local": "bun scripts/local-db.ts",
+    "admin:create": "bun scripts/create-admin.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.10.0",
@@ -34,6 +36,8 @@
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "^2.0.0",
+    "@electric-sql/pglite": "^0.6.4",
+    "@electric-sql/pglite-socket": "^0.3.5",
     "@react-router/dev": "^8.5.5",
     "@tailwindcss/vite": "^4.2.2",
     "@types/node": "^22",
