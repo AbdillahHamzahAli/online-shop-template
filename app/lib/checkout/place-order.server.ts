@@ -71,7 +71,11 @@ export async function placeOrder(
     );
   } catch (error) {
     if (error instanceof OrderRefused) return error.refusal;
-    throw error;
+    // The original error is dropped on purpose: Drizzle puts the query
+    // parameters in its message, the address and the email included.
+    const cause = error instanceof Error ? error.cause : undefined;
+    const code = cause instanceof Error && "code" in cause ? cause.code : "none";
+    throw new Error(`Could not create the order. PostgreSQL error: ${code}`);
   }
 }
 

@@ -199,6 +199,16 @@ describe("placeOrder", () => {
     expect(stocks.sort()).toEqual([10, 8]);
   });
 
+  it("keeps the address out of the error when saving fails", async () => {
+    const { cartId, variantId, input } = await fillCart();
+    // PostgreSQL refuses this character in text.
+    const broken = { ...input, street: "Jl. Rahasia\0" };
+    await expect(placeOrder(db, config, cartId, broken)).rejects.toThrow(
+      /^Could not create the order\. PostgreSQL error: \w{5}$/,
+    );
+    await expectNothingHappened(input.orderId, cartId, variantId);
+  });
+
   it("marks an order without anything to pay as paid", async () => {
     shippingCost = 0;
     const { code } = await addVoucher({ type: "percentage", value: 100 });
