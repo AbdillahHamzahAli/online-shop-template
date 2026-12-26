@@ -73,7 +73,7 @@ function PaymentItem({ order, payment }: PaymentItemProps) {
           <p className="text-muted-foreground wrap-anywhere">
             Invoice {payment.invoiceNumber}
           </p>
-          {isPaid && refundedAmount > 0 && (
+          {isPaid && refundedAmount > 0 && left > 0 && (
             <p className="text-muted-foreground tabular-nums">
               {formatRupiah(left)} left to refund
             </p>
