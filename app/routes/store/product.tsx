@@ -4,6 +4,7 @@ import {
   type ShouldRevalidateFunctionArgs,
   useSearchParams,
 } from "react-router";
+import { AddToCart } from "~/components/store/cart/add-to-cart";
 import { Gallery } from "~/components/store/gallery";
 import { Price } from "~/components/store/price";
 import { VariantPicker } from "~/components/store/variant-picker";
@@ -97,6 +98,7 @@ export default function Product({ loaderData }: Route.ComponentProps) {
             )
           }
         />
+        <AddToCart key={variant.id} variant={variant} />
         {description && (
           <section className="flex flex-col gap-3">
             <h2 className="font-semibold">Deskripsi</h2>

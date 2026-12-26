@@ -1,22 +1,34 @@
-import { isRouteErrorResponse, Link, Outlet } from "react-router";
+import {
+  isRouteErrorResponse,
+  Link,
+  Outlet,
+  type ShouldRevalidateFunctionArgs,
+} from "react-router";
 import { StoreShell } from "~/components/store/store-shell";
 import { buttonVariants } from "~/components/ui/button";
+import { countCartUnits } from "~/lib/cart/cart.server";
+import { readCartId } from "~/lib/cart/cart-cookie.server";
 import { listStoreCategories } from "~/lib/catalog/storefront.server";
-import { dbContext } from "~/lib/context.server";
+import { configContext, dbContext } from "~/lib/context.server";
 import { cn } from "~/lib/utils";
 import type { Route } from "./+types/layout";
 
-/** What the footer shows. */
-export async function loader({ context }: Route.LoaderArgs) {
-  return {
-    categories: await listStoreCategories(context.get(dbContext)),
-    year: new Date().getFullYear(),
-  };
+/** What the header and the footer show. */
+export async function loader({ request, context }: Route.LoaderArgs) {
+  const db = context.get(dbContext);
+  const cartId = await readCartId(request, context.get(configContext));
+  const [categories, cartUnits] = await Promise.all([
+    listStoreCategories(db),
+    countCartUnits(db, cartId),
+  ]);
+  return { categories, cartUnits, year: new Date().getFullYear() };
 }
 
-/** The footer does not depend on the page, so it loads once per visit. */
-export function shouldRevalidate() {
-  return false;
+/** Only a form can change the cart, so links do not load this again. */
+export function shouldRevalidate(args: ShouldRevalidateFunctionArgs) {
+  const { formMethod, defaultShouldRevalidate } = args;
+  const isChange = formMethod !== undefined && formMethod !== "GET";
+  return isChange && defaultShouldRevalidate;
 }
 
 export function meta({ error }: Route.MetaArgs) {

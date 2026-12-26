@@ -49,7 +49,7 @@ const rates = z.array(
       service,
       description: description ?? "",
       cost,
-      /** Days on the way, e.g. "2" or "2-3"; null when not known. */
+      /** Days on the way, e.g. "2" or "2-3", "0" for the same day; null when not known. */
       days: etd?.match(DAYS)?.[1] ?? null,
     })),
 );
@@ -72,8 +72,15 @@ export function searchDestinations(
   return callCached(config, request, destinations, 7 * 24 * HOUR);
 }
 
-/** What every courier asks for a parcel from the store to a subdistrict. */
-export function findRates(
+/**
+ * JNE also returns services that are no choice for a parcel: they cost hundreds
+ * of thousands of rupiah for a single kilogram.
+ */
+const isForParcels = ({ courier, service }: Rate) =>
+  courier !== "jne" || !/^(SPS$|JTR[<>])/.test(service);
+
+/** What a parcel from the store to a subdistrict costs, cheapest first. */
+export async function findRates(
   config: RajaOngkirConfig,
   { destinationId, weightGrams }: { destinationId: number; weightGrams: number },
 ): Promise<RajaOngkirResult<Rate[]>> {
@@ -87,7 +94,12 @@ export function findRates(
       courier: config.couriers,
     },
   } as const;
-  return callCached(config, request, rates, HOUR);
+  const found = await callCached(config, request, rates, HOUR);
+  if (!found.ok) return found;
+  const data = found.data
+    .filter(isForParcels)
+    .sort((a, b) => a.cost - b.cost);
+  return { ok: true, data };
 }
 
 /**

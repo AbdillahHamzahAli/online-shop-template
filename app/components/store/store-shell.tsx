@@ -1,7 +1,14 @@
-import { SearchIcon, StoreIcon } from "lucide-react";
-import { Form, Link, useSearchParams } from "react-router";
+import { SearchIcon, ShoppingBagIcon, StoreIcon } from "lucide-react";
+import {
+  Form,
+  Link,
+  useRouteLoaderData,
+  useSearchParams,
+} from "react-router";
 import { Button } from "~/components/ui/button";
 import { Input } from "~/components/ui/input";
+import { formatNumber } from "~/lib/format";
+import type { loader } from "~/routes/store/layout";
 import { StoreFooter } from "./store-footer";
 
 /** The frame of every store page, including error pages. */
@@ -15,7 +22,7 @@ export function StoreShell({ children }: { children: React.ReactNode }) {
         Langsung ke isi halaman
       </a>
       <header className="dark bg-background text-foreground">
-        <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center gap-x-8 gap-y-3 px-4 py-4 md:px-8">
+        <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center gap-x-4 gap-y-3 px-4 py-4 md:gap-x-8 md:px-8">
           <Link
             to="/"
             className="flex items-center gap-2 text-lg font-semibold font-stretch-expanded"
@@ -30,6 +37,7 @@ export function StoreShell({ children }: { children: React.ReactNode }) {
           >
             Semua produk
           </Link>
+          <CartLink />
         </div>
       </header>
       <main id="content" className="flex flex-1 flex-col">
@@ -37,6 +45,25 @@ export function StoreShell({ children }: { children: React.ReactNode }) {
       </main>
       <StoreFooter />
     </div>
+  );
+}
+
+function CartLink() {
+  // Missing on the error page when the layout itself could not load.
+  const data = useRouteLoaderData<typeof loader>("routes/store/layout");
+  const units = data?.cartUnits ?? 0;
+  return (
+    <Link
+      to="/keranjang"
+      className="flex min-h-11 min-w-11 items-center justify-center gap-1.5 text-sm font-semibold"
+    >
+      <ShoppingBagIcon className="size-5" aria-hidden="true" />
+      <span className="sr-only">Keranjang, </span>
+      <span className={units === 0 ? "sr-only" : undefined}>
+        {formatNumber(units)}
+      </span>
+      <span className="sr-only"> barang</span>
+    </Link>
   );
 }
 

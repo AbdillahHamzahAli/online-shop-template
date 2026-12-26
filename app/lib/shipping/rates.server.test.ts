@@ -68,12 +68,34 @@ describe("findRates", () => {
   it.each([
     ["2-3 day", "2-3"],
     ["3 HARI", "3"],
+    ["0 day", "0"],
     ["", null],
     ["6 hour", null],
     [null, null],
   ])("reads the time on the way %j as %j", async (etd, days) => {
     answer([{ ...rate, etd }]);
     expect(await findRates(config, parcel)).toMatchObject({ data: [{ days }] });
+  });
+
+  it("offers only services for parcels, cheapest first", async () => {
+    const services: [string, string, number][] = [
+      ["jne", "SPS", 403_000],
+      ["jne", "JTR", 45_000],
+      ["jne", "JTR<130", 450_000],
+      ["jne", "JTR>130", 750_000],
+      ["jne", "JTR>200", 800_000],
+      ["sicepat", "HALU", 10_500],
+      ["jne", "REG", 12_000],
+    ];
+    answer(
+      services.map(([code, service, cost]) => ({ ...rate, code, service, cost })),
+    );
+    const found = await findRates(config, parcel);
+    expect(found.ok && found.data.map(({ service }) => service)).toEqual([
+      "HALU",
+      "REG",
+      "JTR",
+    ]);
   });
 
   it("asks once per parcel", async () => {
