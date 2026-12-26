@@ -1,10 +1,9 @@
 import { and, asc, eq, isNotNull, lt, or } from "drizzle-orm";
 import type { Db } from "~/db/client.server";
 import { order, payment } from "~/db/schema";
-import type { Config, DokuConfig } from "~/lib/config.server";
+import type { Config } from "~/lib/config.server";
 import { moveOrder } from "~/lib/orders/move-order.server";
-import { checkPayment } from "./doku.server";
-import { settlePayment } from "./settle-payment.server";
+import { settleIfPaid } from "./check-payment.server";
 
 /**
  * Time for the notification of a payment made in the last minute. Check Status
@@ -51,27 +50,6 @@ export async function expireOrders(
       console.error(`Order ${orderId} could not be expired`, error);
     }
   }
-}
-
-type OpenPayment = { id: string; orderId: string; invoiceNumber: string };
-
-/** Throws when it is not certain whether the payment was made. */
-async function settleIfPaid(
-  db: Db,
-  doku: DokuConfig | null,
-  payment: OpenPayment,
-): Promise<boolean> {
-  if (!doku) throw new Error("The DOKU keys are not set");
-  const check = await checkPayment(doku, payment.invoiceNumber);
-  if (check.status === "unknown") throw new Error("DOKU gave no answer");
-  if (check.status === "unpaid") return false;
-  const settled = await db.transaction((tx) =>
-    settlePayment(tx, payment, check),
-  );
-  if (settled === "wrongAmount") {
-    throw new Error(`DOKU received ${check.amount} for ${payment.id}`);
-  }
-  return true;
 }
 
 async function expireOrder(db: Db, orderId: string) {

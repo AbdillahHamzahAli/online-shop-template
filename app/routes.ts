@@ -19,6 +19,7 @@ export default [
   route("checkout/tujuan", "routes/store/checkout-destinations.ts"),
   route("checkout/ongkir", "routes/store/checkout-rates.ts"),
   route("pesanan/:orderId/bayar", "routes/store/order-payment.ts"),
+  route("pesanan/:orderId/cek-bayar", "routes/store/order-payment-check.ts"),
   route("pesanan/:orderId/lacak", "routes/store/order-tracking.ts"),
   route("api/doku/notifications", "routes/api.doku.notifications.ts"),
   route("api/auth/*", "routes/api.auth.$.ts"),

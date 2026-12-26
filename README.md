@@ -24,8 +24,8 @@ development, set `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` in `.env`. T
 edit access to Workers R2 Storage and Workers Scripts.
 
 Checkout needs a RajaOngkir key, and payments need DOKU keys. `.env.example` lists the variables.
-DOKU cannot send notifications to `localhost`, so use `bun run fake:doku` to try payments in
-development. Open http://localhost:5173/cdn-cgi/local/scheduled to expire unpaid orders right away;
+DOKU cannot send notifications to `localhost`. The open order page asks DOKU for the status itself,
+so sandbox payments still arrive within about 30 seconds. `bun run fake:doku` works without keys. Open http://localhost:5173/cdn-cgi/local/scheduled to expire unpaid orders right away;
 in production this happens every 10 minutes.
 
 ## Commands

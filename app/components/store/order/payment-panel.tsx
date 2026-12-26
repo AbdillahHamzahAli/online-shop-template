@@ -8,6 +8,8 @@ import { formatWib } from "~/lib/payments/wib";
 
 const REFRESH_MS = 10_000;
 const MAX_REFRESHES = 60;
+/** Every third refresh also makes the server ask DOKU. */
+const REFRESHES_PER_CHECK = 3;
 
 type PaymentPanelProps = {
   order: OrderDetails;
@@ -23,7 +25,7 @@ export function PaymentPanel({
   const fetcher = useFetcher<ActionResult>();
   const error = fetcher.data?.ok === false && fetcher.data.formError;
   const isTimeUp = order.expiresAt.getTime() <= Date.now();
-  useOrderRefresh();
+  useOrderRefresh(order.id);
 
   return (
     <section
@@ -82,21 +84,28 @@ export function PaymentPanel({
 /**
  * DOKU reports a payment to the server, often just after the shopper is back
  * here. So load the order again now and then while the page is being looked at.
+ * In case the report is late or lost, the server also asks DOKU itself.
  */
-function useOrderRefresh() {
+function useOrderRefresh(orderId: string) {
   const { revalidate, state } = useRevalidator();
-  const refresh = useEffectEvent(() => {
-    if (document.visibilityState === "visible" && state === "idle") {
-      void revalidate();
+  const refresh = useEffectEvent(async (withCheck: boolean) => {
+    if (document.visibilityState !== "visible" || state !== "idle") return;
+    if (withCheck) {
+      // Not a fetcher: one that fails replaces the page with an error.
+      await fetch(`/pesanan/${orderId}/cek-bayar`, { method: "POST" }).catch(
+        () => {},
+      );
     }
+    void revalidate();
   });
   useEffect(() => {
     let refreshes = 0;
+    void refresh(true);
     const timer = setInterval(() => {
       if (++refreshes > MAX_REFRESHES) clearInterval(timer);
-      else refresh();
+      else void refresh(refreshes % REFRESHES_PER_CHECK === 0);
     }, REFRESH_MS);
-    const onVisible = () => refresh();
+    const onVisible = () => void refresh(true);
     document.addEventListener("visibilitychange", onVisible);
     return () => {
       clearInterval(timer);

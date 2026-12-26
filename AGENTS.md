@@ -89,7 +89,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
 
 Payment code is in `app/lib/payments/`. Documentation: https://developers.doku.com/llms.txt
 
-- `settlePayment` is the only place that marks a payment as paid. Call it only for a DOKU notification with a valid signature or for a Check Status answer in `expireOrders`, never for the browser redirect. The amount must match.
+- `settlePayment` is the only place that marks a payment as paid. Call it only for a DOKU notification with a valid signature or through `settleIfPaid`, which asks DOKU's Check Status (the order page and `expireOrders` use it), never for the browser redirect. The amount must match.
 - Never send DOKU the same `Request-Id` or invoice number twice. The real API refuses a repeat with 400 `REQUEST ID ALREADY USED`, although its documentation promises the original answer. When an answer is lost, close the payment and create a new one.
 - Orders expire 10 minutes after `expires_at`, because Check Status is only dependable from 60 seconds after a payment.
 - Money can arrive for an expired or cancelled order: the payment becomes `paid`, the order stays as it is, and a refund is due.
