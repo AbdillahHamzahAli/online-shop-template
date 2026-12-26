@@ -1,8 +1,10 @@
 import {
   LayoutDashboardIcon,
   PackageIcon,
+  ShoppingBagIcon,
   StoreIcon,
   TagsIcon,
+  TicketPercentIcon,
 } from "lucide-react";
 import {
   isRouteErrorResponse,
@@ -107,6 +109,8 @@ function AdminShell({ admin, children }: AdminShellProps) {
 
 const navItems = [
   { to: "/admin", label: "Dashboard", icon: LayoutDashboardIcon },
+  { to: "/admin/orders", label: "Orders", icon: ShoppingBagIcon },
+  { to: "/admin/vouchers", label: "Vouchers", icon: TicketPercentIcon },
   { to: "/admin/categories", label: "Categories", icon: TagsIcon },
   { to: "/admin/products", label: "Products", icon: PackageIcon },
 ];

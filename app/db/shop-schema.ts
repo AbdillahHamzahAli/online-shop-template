@@ -33,10 +33,14 @@ const addressColumns = () => ({
   recipientName: text("recipient_name").notNull(),
   phone: varchar("phone", { length: 16 }).notNull(),
   street: text("street").notNull(),
+  /** Village (kelurahan), the level at which couriers set their rates. */
+  subdistrict: text("subdistrict").notNull(),
   district: text("district").notNull(),
   city: text("city").notNull(),
   province: text("province").notNull(),
   postalCode: varchar("postal_code", { length: 5 }).notNull(),
+  /** RajaOngkir ID of the subdistrict, used to calculate shipping costs. */
+  destinationId: integer("destination_id").notNull(),
 });
 
 export const productStatus = pgEnum("product_status", [
@@ -289,15 +293,29 @@ export const order = pgTable(
     discount: rupiah("discount").default(0).notNull(),
     shippingCost: rupiah("shipping_cost").notNull(),
     total: rupiah("total").notNull(),
-    courier: text("courier"),
+    /** RajaOngkir courier code, e.g. "jne". */
+    courier: text("courier").notNull(),
+    /** Service of the courier, e.g. "REG". */
+    courierService: text("courier_service").notNull(),
+    /** Total weight that the shipping cost was calculated for. */
+    weightGrams: integer("weight_grams").notNull(),
     trackingNumber: text("tracking_number"),
     note: text("note"),
+    /** Until when the order keeps its stock without being paid. */
+    expiresAt: timestamptz("expires_at").notNull(),
+    paidAt: timestamptz("paid_at"),
+    shippedAt: timestamptz("shipped_at"),
     ...timestamps(),
   },
   (t) => [
     index("order_user_idx").on(t.userId, t.createdAt),
     index("order_status_idx").on(t.status, t.createdAt),
     index("order_voucher_idx").on(t.voucherId, t.customerEmail),
+    // For finding unpaid orders whose time is up.
+    index("order_expiry_idx")
+      .on(t.expiresAt)
+      .where(sql`${t.status} = 'pending_payment'`),
+    check("order_weight_check", sql`${t.weightGrams} > 0`),
     check("order_email_check", sql`${t.customerEmail} = lower(${t.customerEmail})`),
     check(
       "order_discount_check",

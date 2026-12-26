@@ -1,4 +1,4 @@
-import { bindings, defineConfig } from "cf/config";
+import { bindings, defineConfig, triggers } from "cf/config";
 import * as entrypoint from "./workers/app.ts" with { type: "cf-worker" };
 
 export default defineConfig({
@@ -24,6 +24,28 @@ export default defineConfig({
       JOBS: bindings.queue({ name: "toko-online-jobs" }),
       BETTER_AUTH_SECRET: bindings.secret(),
       BETTER_AUTH_URL: bindings.secret(),
+
+      // Payments. Without the keys, shoppers cannot pay.
+      DOKU_CLIENT_ID: bindings.secret(),
+      DOKU_SECRET_KEY: bindings.secret(),
+      DOKU_BASE_URL: bindings.text(
+        process.env.DOKU_BASE_URL || "https://api-sandbox.doku.com",
+      ),
+
+      // Shipping costs and tracking. Without the key, checkout is closed.
+      RAJAONGKIR_API_KEY: bindings.secret(),
+      RAJAONGKIR_BASE_URL: bindings.text(
+        process.env.RAJAONGKIR_BASE_URL ||
+          "https://rajaongkir.komerce.id/api/v1",
+      ),
+      RAJAONGKIR_ORIGIN_ID: bindings.text(
+        process.env.RAJAONGKIR_ORIGIN_ID || "0",
+      ),
+      RAJAONGKIR_COURIERS: bindings.text(
+        process.env.RAJAONGKIR_COURIERS || "jne:jnt:sicepat",
+      ),
     },
+    // Expires unpaid orders.
+    triggers: [triggers.scheduled({ schedule: "*/10 * * * *" })],
   },
 });

@@ -14,6 +14,7 @@
     "db:migrate": "drizzle-kit migrate",
     "db:studio": "drizzle-kit studio",
     "db:local": "bun scripts/local-db.ts",
+    "fake:rajaongkir": "bun scripts/fake-rajaongkir.ts",
     "admin:create": "bun scripts/create-admin.ts"
   },
   "dependencies": {
