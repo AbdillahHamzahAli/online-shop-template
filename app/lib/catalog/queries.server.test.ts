@@ -1,15 +1,11 @@
 import { expect, it } from "vitest";
 import { product, productVariant } from "~/db/schema";
 import { createTestDb } from "~/test/db.server";
-import { findProduct, getCatalogCounts } from "./queries.server";
+import { countOutOfStockVariants, findProduct } from "./queries.server";
 
-it("counts products, active products, and active variants without stock", async () => {
+it("finds products and counts active variants without stock", async () => {
   const db = await createTestDb();
-  expect(await getCatalogCounts(db)).toEqual({
-    products: 0,
-    activeProducts: 0,
-    outOfStockVariants: 0,
-  });
+  expect(await countOutOfStockVariants(db)).toBe(0);
 
   const [shirt] = await db
     .insert(product)
@@ -25,11 +21,7 @@ it("counts products, active products, and active variants without stock", async 
     { ...variant, sku: "L", options: { Size: "L" }, stock: 0, isActive: false },
   ]);
 
-  expect(await getCatalogCounts(db)).toEqual({
-    products: 2,
-    activeProducts: 1,
-    outOfStockVariants: 1,
-  });
+  expect(await countOutOfStockVariants(db)).toBe(1);
   expect(await findProduct(db, shirt.id)).toMatchObject({ name: "Shirt" });
   expect(await findProduct(db, crypto.randomUUID())).toBeUndefined();
 });

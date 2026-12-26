@@ -18,7 +18,7 @@ Write everything in the repository in English: identifiers, comments, log messag
 | UI | Tailwind CSS 4, shadcn/ui `base-nova` style on Base UI, Lucide icons |
 | Tests | Vitest 5 |
 
-Zod 4 validates forms. TanStack Table 9 (tables) is installed but not used yet. Use them before adding similar libraries.
+Zod 4 validates forms. Charts use the shadcn `chart` component (Recharts). TanStack Table 9 (tables) is installed but not used yet. Use them before adding similar libraries.
 
 ## Commands
 
@@ -128,6 +128,7 @@ Payment code is in `app/lib/payments/`. Documentation: https://developers.doku.c
 - Call `lockProduct(tx, productId)` first in every transaction that depends on or changes a product's status, option names, set of variants, or image order. It keeps an active variant on every active product.
 - Child routes of a product read it with `useProduct()` from `~/lib/use-product`.
 - Orders: queries are in `app/lib/orders/admin-orders.server.ts` and changes in `manage-orders.server.ts`. `possibleActions(status)` in `actions.ts` decides which buttons show. Admin times are in WIB; use `formatDateTime` from `~/lib/orders/dates`.
+- The dashboard reads its sales figures from `getSalesReport` (`app/lib/reports/sales-report.server.ts`), with periods in WIB.
 - Show a toast with `toast.add({ title, type: "success" })` from `~/components/ui/toast`, in the store as well.
 
 ## Store
