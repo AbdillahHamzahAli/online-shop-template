@@ -1,3 +1,51 @@
-export default function ProductVariants() {
-  return <h2 className="text-lg font-semibold">Variants</h2>;
+import { variantActionSchema } from "~/components/admin/variants/forms.server";
+import { VariantsPage } from "~/components/admin/variants/variants-page";
+import {
+  adjustStock,
+  createVariant,
+  deleteVariant,
+  listVariants,
+  setOptionNames,
+  updateVariant,
+} from "~/lib/catalog/variants.server";
+import { dbContext } from "~/lib/context.server";
+import { type ActionResult, parseForm } from "~/lib/form";
+import { requireUuid } from "~/lib/params.server";
+import { useProduct } from "~/lib/use-product";
+import type { Route } from "./+types/variants";
+
+export async function loader({ params, context }: Route.LoaderArgs) {
+  const productId = requireUuid(params.productId);
+  return { variants: await listVariants(context.get(dbContext), productId) };
+}
+
+export async function action({
+  request,
+  params,
+  context,
+}: Route.ActionArgs): Promise<ActionResult> {
+  const productId = requireUuid(params.productId);
+  const db = context.get(dbContext);
+  const form = parseForm(variantActionSchema, await request.formData());
+  if (!form.ok) return form;
+
+  const { data } = form;
+  switch (data.intent) {
+    case "set-options":
+      return setOptionNames(db, productId, data.optionNames);
+    case "create":
+      return createVariant(db, productId, data);
+    case "update":
+      return updateVariant(db, productId, data.variantId, data);
+    case "adjust-stock": {
+      const delta = data.direction === "add" ? data.quantity : -data.quantity;
+      return adjustStock(db, productId, data.variantId, delta);
+    }
+    case "delete":
+      return deleteVariant(db, productId, data.variantId);
+  }
+}
+
+export default function ProductVariants({ loaderData }: Route.ComponentProps) {
+  return <VariantsPage product={useProduct()} variants={loaderData.variants} />;
 }
