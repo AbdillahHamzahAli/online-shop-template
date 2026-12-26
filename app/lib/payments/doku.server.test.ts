@@ -49,6 +49,7 @@ describe("createCheckoutPage", () => {
   it("returns nothing for refusals, failures, and strange answers", async () => {
     for (const response of [
       Response.json({ error_messages: ["no"] }, { status: 400 }),
+      Response.json({ message: ["REQUEST ID ALREADY USED"] }, { status: 400 }),
       Response.json({ error_messages: ["busy"] }, { status: 409 }),
       Response.json({ response: { payment: { url: "javascript:alert(1)" } } }),
       new Response("<html>"),
@@ -87,8 +88,16 @@ describe("checkPayment", () => {
       answer("PENDING"),
       answer("FAILED"),
       answer("EXPIRED"),
-      new Response(null, { status: 404 }),
-      Response.json({ message: "Transaction Not Found" }, { status: 400 }),
+      Response.json(
+        {
+          error: {
+            code: "data_not_found",
+            type: "not_found",
+            message: "Invoice Number or Req ID not found",
+          },
+        },
+        { status: 404 },
+      ),
     ]) {
       fetchMock.mockResolvedValueOnce(response);
       expect(await check()).toEqual({ status: "unpaid" });
@@ -98,6 +107,9 @@ describe("checkPayment", () => {
   it("concludes nothing from an unusable answer", async () => {
     for (const response of [
       new Response("not found", { status: 502 }),
+      new Response("<h1>404 Not Found</h1>", { status: 404 }),
+      new Response(null, { status: 404 }),
+      Response.json({ message: "no Route matched" }, { status: 404 }),
       Response.json({ error_messages: ["signature"] }, { status: 401 }),
       Response.json({}),
       answer("SUCCESS", "INV2"),

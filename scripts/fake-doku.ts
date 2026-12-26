@@ -23,14 +23,12 @@ if (!clientId || !secretKey) {
 type Page = {
   token: string;
   requestId: string;
-  requestBody: string;
   invoiceNumber: string;
   amount: number;
   callbackUrl: string;
   notificationUrl: string;
   createdAt: Date;
   expiresAt: Date;
-  response: unknown;
   /** The last attempt to pay; FAILED can still become SUCCESS. */
   attempt?: { status: "SUCCESS" | "FAILED"; channel: string; date: Date };
 };
@@ -90,11 +88,10 @@ function checkHeaders(
 }
 
 function createPage(requestId: string, requestBody: string): Answer {
-  const repeated = pages.find((page) => page.requestId === requestId);
-  if (repeated) {
-    return repeated.requestBody === requestBody
-      ? { code: 409, body: repeated.response }
-      : fail(400, "Request-Id was already used with another body");
+  // As the sandbox does it. The documentation promises 409 with the original
+  // response instead.
+  if (pages.some((page) => page.requestId === requestId)) {
+    return { code: 400, body: { message: ["REQUEST ID ALREADY USED"] } };
   }
 
   const { order, payment, additional_info } = JSON.parse(requestBody);
@@ -139,14 +136,12 @@ function createPage(requestId: string, requestBody: string): Answer {
   pages.push({
     token,
     requestId,
-    requestBody,
     invoiceNumber: order.invoice_number,
     amount: order.amount,
     callbackUrl: order.callback_url ?? "",
     notificationUrl: additional_info?.override_notification_url ?? "",
     createdAt: new Date(),
     expiresAt,
-    response,
   });
   return { code: 200, body: response };
 }
@@ -169,7 +164,11 @@ function describe(page: Page, attempt: NonNullable<Page["attempt"]>) {
 
 function checkStatus(id: string): Answer {
   const page = pages.find((p) => p.invoiceNumber === id || p.requestId === id);
-  if (!page) return fail(404, "Transaction Not Found");
+  if (!page) {
+    const message = "Invoice Number or Req ID not found";
+    const error = { code: "data_not_found", type: "not_found", message };
+    return { code: 404, body: { error } };
+  }
   if (page.attempt) return { code: 200, body: describe(page, page.attempt) };
   return {
     code: 200,

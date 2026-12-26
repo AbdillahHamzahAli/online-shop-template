@@ -33,8 +33,9 @@ const checkoutSchema = z.object({
 export type CheckoutPage = { url: string; expiresAt: Date };
 
 /**
- * Create a payment page. Null when DOKU gave no page; the request can then be
- * repeated with the same `requestId` and an identical body.
+ * Create a payment page. Null when DOKU gave no page. Use a new `requestId` and
+ * invoice number to try again: DOKU answers a repeat with 400 "REQUEST ID
+ * ALREADY USED", also when the first answer got lost.
  */
 export async function createCheckoutPage(
   config: DokuConfig,
@@ -44,7 +45,8 @@ export async function createCheckoutPage(
   const path = "/checkout/v1/payment";
   try {
     const response = await callDoku(config, path, requestId, body);
-    // 409 repeats the answer to an earlier request with the same ID.
+    // According to the documentation, 409 carries the answer to an earlier
+    // request with the same ID. The sandbox answers 400 without it.
     if (!response.ok && response.status !== 409) {
       await logRefusal(path, response);
       return null;
@@ -71,11 +73,11 @@ export async function checkPayment(
   const path = `/orders/v1/status/${invoiceNumber}`;
   try {
     const response = await callDoku(config, path, crypto.randomUUID());
-    // DOKU does not know the invoice until the shopper chose how to pay.
-    if (response.status === 404) return { status: "unpaid" };
     if (!response.ok) {
       const message = await logRefusal(path, response);
-      return response.status < 500 && /not.?found/i.test(message)
+      // A 404 can also come from a proxy or a wrong address. Only DOKU itself
+      // can tell that it does not know the invoice.
+      return response.status === 404 && isDataNotFound(message)
         ? { status: "unpaid" }
         : { status: "unknown" };
     }
@@ -89,6 +91,18 @@ export async function checkPayment(
   } catch (error) {
     console.error(`DOKU ${path} failed`, error);
     return { status: "unknown" };
+  }
+}
+
+const notFoundSchema = z.object({
+  error: z.object({ code: z.literal("data_not_found") }),
+});
+
+function isDataNotFound(message: string) {
+  try {
+    return notFoundSchema.safeParse(JSON.parse(message)).success;
+  } catch {
+    return false;
   }
 }
 
