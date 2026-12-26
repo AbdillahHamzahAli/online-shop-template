@@ -15,6 +15,7 @@
     "db:studio": "drizzle-kit studio",
     "db:local": "bun scripts/local-db.ts",
     "fake:rajaongkir": "bun scripts/fake-rajaongkir.ts",
+    "fake:doku": "bun scripts/fake-doku.ts",
     "admin:create": "bun scripts/create-admin.ts"
   },
   "dependencies": {
