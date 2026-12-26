@@ -87,9 +87,13 @@ export async function loader({ request, context }: Route.LoaderArgs) {
 
 ## Payments (DOKU Checkout)
 
-The integration does not exist yet; only the `payment`, `payment_notification`, and `refund` tables do. Documentation: https://developers.doku.com/llms.txt
+Payment code is in `app/lib/payments/`. Documentation: https://developers.doku.com/llms.txt
 
-- Only mark an order as paid from a DOKU server notification with a valid signature and a matching amount, never from the browser redirect.
+- `settlePayment` is the only place that marks a payment as paid. Call it only for a DOKU notification with a valid signature or for a Check Status answer in `expireOrders`, never for the browser redirect. The amount must match.
+- DOKU's real API answers a repeated `Request-Id` with 400 `REQUEST ID ALREADY USED`, although its documentation promises the original answer.
+- Orders expire 10 minutes after `expires_at`, because Check Status is only dependable from 60 seconds after a payment.
+- Money can arrive for an expired or cancelled order: the payment becomes `paid`, the order stays as it is, and a refund is due.
+- Read and show WIB times with `app/lib/payments/wib.ts`.
 - Verify the signature against the raw body, before parsing the JSON.
 - Ignore `transaction.status` `FAILED`: in Checkout, buyers can still try another method.
 - Notifications can arrive more than once. Save `Request-Id` to `payment_notification` with `onConflictDoNothing`, and make status changes safe to repeat.
@@ -104,7 +108,8 @@ The integration does not exist yet; only the `payment`, `payment_notification`, 
 ## Orders and shipping
 
 - Change `order.status` only through `moveOrder` (`app/lib/orders/move-order.server.ts`). It locks the order, refuses impossible moves, and gives stock and voucher use back once, when an order becomes `cancelled` or `expired`. A paid order that never shipped is cancelled first and refunded after that.
-- Lock rows in this order: the order, its variants by ascending ID, then the voucher.
+- Lock the order first, before its payments and notifications, then its variants by ascending ID, then the voucher.
+- Vouchers that an order used cannot be deleted, only deactivated.
 - Call RajaOngkir only through `callRajaOngkir` (`app/lib/shipping/rajaongkir.server.ts`). The calls per day are limited and shared by checkout and tracking.
 - Track parcels only through `trackParcel`, which caches every answer. Load it in the browser with `useTracking`, not a fetcher: a failing fetcher replaces the page with an error.
 - `bun run fake:rajaongkir` and `bun run fake:doku` stand in for the real services. Their scripts say what to set in `.env`.
