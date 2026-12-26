@@ -103,7 +103,11 @@ export default function Product({ loaderData }: Route.ComponentProps) {
               )
             }
           />
-          <AddToCart key={variant.id} variant={variant} />
+          <AddToCart
+          key={variant.id}
+          variant={variant}
+          productName={name}
+        />
           {description && (
             <section className="flex flex-col gap-3">
               <h2 className="font-semibold">Description</h2>

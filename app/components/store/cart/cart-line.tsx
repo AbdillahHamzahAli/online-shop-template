@@ -1,3 +1,4 @@
+import { Trash2Icon } from "lucide-react";
 import { useState } from "react";
 import { Link, useFetcher } from "react-router";
 import { ProductPhoto } from "~/components/store/product-photo";
@@ -98,12 +99,14 @@ export function CartLine({ line }: { line: Line }) {
             </Button>
           )}
           <Button
-            variant="link"
-            className="h-11 px-0 underline"
+            variant="ghost"
+            aria-label={`Remove ${name}`}
+            title="Remove"
+            className="size-11 text-destructive hover:text-destructive"
             disabled={isRemoving}
             onClick={() => void send({ intent: "remove" })}
           >
-            Remove<span className="sr-only"> {name}</span>
+            <Trash2Icon className="size-5" aria-hidden="true" />
           </Button>
         </div>
         <p role="alert" className="text-sm text-destructive empty:hidden">

@@ -128,7 +128,7 @@ Payment code is in `app/lib/payments/`. Documentation: https://developers.doku.c
 - Call `lockProduct(tx, productId)` first in every transaction that depends on or changes a product's status, option names, set of variants, or image order. It keeps an active variant on every active product.
 - Child routes of a product read it with `useProduct()` from `~/lib/use-product`.
 - Orders: queries are in `app/lib/orders/admin-orders.server.ts` and changes in `manage-orders.server.ts`. `possibleActions(status)` in `actions.ts` decides which buttons show. Admin times are in WIB; use `formatDateTime` from `~/lib/orders/dates`.
-- Show a toast with `toast.add({ title, type: "success" })` from `~/components/ui/toast`.
+- Show a toast with `toast.add({ title, type: "success" })` from `~/components/ui/toast`, in the store as well.
 
 ## Store
 
@@ -136,7 +136,7 @@ Payment code is in `app/lib/payments/`. Documentation: https://developers.doku.c
 - Shopper pages are children of `routes/store/layout.tsx`. Its `ErrorBoundary` shows errors; throw `data(null, { status: 404 })` for a missing page. Build addresses of the product list (`/products?category=...&sort=...`) with `storeSearch()` from `~/lib/store-search`.
 - Read the catalog through `app/lib/catalog/storefront.server.ts`. It only returns active products and active variants, so drafts never reach shoppers.
 - The chosen variant is in the URL as `?variant=<sku>`.
-- The design is pure black and white, set by `.store` in `app/app.css`; only product photos bring color. Put `dark` on a black section to invert its tokens. Headings use `font-stretch-expanded`.
+- The design is pure black and white, set by `.store` in `app/app.css`; only product photos, errors, and the icon that removes a cart line bring color. Put `dark` on a black section to invert its tokens. Headings use `font-stretch-expanded`.
 - Change a cart only through `app/lib/cart/cart.server.ts`; every change calls `lockCart` first, and so does `placeOrder`. Read its ID with `readCartId`.
 - The store layout loads again only after a form that is not GET, which keeps the cart count right.
 - Wrap `clientLoader` and `clientAction` in `keepPageWhenOffline`, so a lost connection does not replace a half-filled form with the error page.
