@@ -96,9 +96,18 @@ The integration does not exist yet; only the `payment`, `payment_notification`, 
 - `invoice_number` is at most 30 characters, letters and digits only. Create a new one for every `payment` row.
 - If `line_items` are sent, their sum must equal `order.amount`, including shipping and discounts.
 - Before processing a refund, add its amount to `payment.refunded_amount` in the same transaction that creates the `refund` row; the database rejects amounts above the payment. Subtract it again if the refund fails.
-- `online` refunds may not be available for every method. Virtual Account and convenience store payments need the buyer's bank account (`bank_transfer`).
+- DOKU documents no refund API for Checkout, so admins send every refund by hand: `online` in the DOKU dashboard, `bank_transfer` from the store's bank account. `createRefund` reserves the amount, then `completeRefund` or `failRefund` closes it (`app/lib/payments/refunds.server.ts`).
+- Drizzle puts query parameters in error messages. Catch and replace errors from queries that contain a bank account number, as `createRefund` does.
 - Only admins may create refunds, and bank account numbers must never be logged.
 - `expired_date` from DOKU is in WIB, UTC+7 (`yyyyMMddHHmmss`), while `Request-Timestamp` is in UTC.
+
+## Orders and shipping
+
+- Change `order.status` only through `moveOrder` (`app/lib/orders/move-order.server.ts`). It locks the order, refuses impossible moves, and gives stock and voucher use back once, when an order becomes `cancelled` or `expired`. A paid order that never shipped is cancelled first and refunded after that.
+- Lock rows in this order: the order, its variants by ascending ID, then the voucher.
+- Call RajaOngkir only through `callRajaOngkir` (`app/lib/shipping/rajaongkir.server.ts`). The calls per day are limited and shared by checkout and tracking.
+- Track parcels only through `trackParcel`, which caches every answer. Load it in the browser with `useTracking`, not a fetcher: a failing fetcher replaces the page with an error.
+- `bun run fake:rajaongkir` and `bun run fake:doku` stand in for the real services. Their scripts say what to set in `.env`.
 
 ## Auth
 
@@ -113,6 +122,7 @@ The integration does not exist yet; only the `payment`, `payment_notification`, 
 - Do not check for duplicates before writing. Catch the error and use `isUniqueViolation(error, constraintName)`.
 - Call `lockProduct(tx, productId)` first in every transaction that depends on or changes a product's status, option names, set of variants, or image order. It keeps an active variant on every active product.
 - Child routes of a product read it with `useProduct()` from `~/lib/use-product`.
+- Orders: queries are in `app/lib/orders/admin-orders.server.ts` and changes in `manage-orders.server.ts`. `possibleActions(status)` in `actions.ts` decides which buttons show. Admin times are in WIB; use `formatDateTime` from `~/lib/orders/dates`.
 - Show a toast with `toast.add({ title, type: "success" })` from `~/components/ui/toast`.
 
 ## Store

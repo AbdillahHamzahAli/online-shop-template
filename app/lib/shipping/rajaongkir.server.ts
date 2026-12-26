@@ -37,7 +37,12 @@ export async function callRajaOngkir<S extends z.ZodType>(
       return { ok: true, data: dataSchema.parse(data) };
     }
     const message = await response.text();
-    if (response.status < 500 && /not found/i.test(message)) {
+    // Shipping costs answer 400 with "not found", and an unknown tracking number
+    // 404 with "Invalid Awb".
+    if (
+      response.status === 404 ||
+      (response.status === 400 && /not found/i.test(message))
+    ) {
       return { ok: false, reason: "notFound" };
     }
     console.error(`RajaOngkir ${path} answered ${response.status}`, message);

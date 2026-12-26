@@ -42,6 +42,8 @@ it("tells nothing found apart from a failure", async () => {
     );
   answer("Calculate Domestic Shipping Cost not found", 400);
   expect(await call()).toEqual({ ok: false, reason: "notFound" });
+  answer("Invalid Awb", 404);
+  expect(await call()).toEqual({ ok: false, reason: "notFound" });
   answer("Invalid API key", 401);
   expect(await call()).toEqual({ ok: false, reason: "unavailable" });
   fetchMock.mockRejectedValueOnce(new Error("timeout"));

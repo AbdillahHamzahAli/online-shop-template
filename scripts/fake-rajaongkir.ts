@@ -78,7 +78,7 @@ function handle(url: URL, form: URLSearchParams): Answer {
   if (url.pathname.endsWith("/track/waybill")) {
     const waybill = url.searchParams.get("awb") ?? "";
     // Tracking numbers that contain a 0 do not exist yet; a 9 is delivered.
-    if (waybill.includes("0")) return fail("Waybill not found", 404);
+    if (waybill.includes("0")) return fail("Invalid Awb", 404);
     const delivered = waybill.includes("9");
     return answer({
       delivered,
