@@ -16,7 +16,7 @@ export default defineConfig({
     },
     env: {
       // Create it with caching disabled so stock and prices are never stale (see README).
-      HYPERDRIVE: bindings.hyperdrive({ id: "REPLACE_WITH_HYPERDRIVE_ID" }),
+      HYPERDRIVE: bindings.hyperdrive({ id: "fb77e52ab1cb43e4864b019a2a47a76d" }),
       PRODUCT_IMAGES: bindings.r2({
         name: "tokoonline",
         // With a token in .env, development uses the real bucket. Without one,
