@@ -66,5 +66,6 @@ in production this happens every 10 minutes.
 5. Connect a custom domain. Answers from RajaOngkir are not cached on `*.workers.dev`, which uses up
    the daily quota much faster.
 6. Run the production migrations with the matching `DATABASE_URL`.
-7. Set `DOKU_BASE_URL=https://api.doku.com` and `RAJAONGKIR_ORIGIN_ID` in the environment of the
-   deploy command, then run `bun run deploy`.
+7. Set `DOKU_BASE_URL=https://api.doku.com` in the environment of the deploy command, then run
+   `bun run deploy`. Parcels are sent from the subdistrict in `RAJAONGKIR_ORIGIN_ID`; its default is
+   in `cloudflare.config.ts`.

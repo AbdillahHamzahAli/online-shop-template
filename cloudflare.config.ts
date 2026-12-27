@@ -45,8 +45,10 @@ export default defineConfig({
         process.env.RAJAONGKIR_BASE_URL ||
           "https://rajaongkir.komerce.id/api/v1",
       ),
+      // The subdistrict that parcels are sent from. Not a secret, and here so that
+      // a deploy without .env does not close the checkout.
       RAJAONGKIR_ORIGIN_ID: bindings.text(
-        process.env.RAJAONGKIR_ORIGIN_ID || "0",
+        process.env.RAJAONGKIR_ORIGIN_ID || "17601",
       ),
       RAJAONGKIR_COURIERS: bindings.text(
         process.env.RAJAONGKIR_COURIERS || "jne:jnt:sicepat",
