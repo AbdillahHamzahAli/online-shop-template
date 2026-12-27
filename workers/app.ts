@@ -1,14 +1,14 @@
 import { createRequestHandler, RouterContextProvider } from "react-router";
 import { createDb } from "~/db/client.server";
-import { createAuth } from "~/lib/auth.server";
-import { createConfig } from "~/lib/config.server";
+import { createAuth } from "~/lib/auth/auth.server";
+import { createConfig } from "~/lib/server/config.server";
 import {
   authContext,
   configContext,
   dbContext,
   imagesContext,
-} from "~/lib/context.server";
-import { runScheduledJobs } from "~/lib/scheduled-jobs.server";
+} from "~/lib/server/context.server";
+import { runScheduledJobs } from "~/lib/server/scheduled-jobs.server";
 
 const requestHandler = createRequestHandler(
   () => import("virtual:react-router/server-build"),

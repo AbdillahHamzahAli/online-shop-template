@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { safeAdminRedirect } from "~/lib/redirect";
+import { safeAdminRedirect } from "~/lib/auth/redirect";
 
 describe("safeAdminRedirect", () => {
   it.each([

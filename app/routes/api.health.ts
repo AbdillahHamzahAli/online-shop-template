@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { dbContext } from "~/lib/context.server";
+import { dbContext } from "~/lib/server/context.server";
 import type { Route } from "./+types/api.health";
 
 export async function loader({ context }: Route.LoaderArgs) {

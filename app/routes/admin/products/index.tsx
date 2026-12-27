@@ -16,7 +16,7 @@ import {
 } from "~/components/ui/empty";
 import { listCategories } from "~/lib/catalog/categories.server";
 import { listProducts, productFilters } from "~/lib/catalog/products.server";
-import { dbContext } from "~/lib/context.server";
+import { dbContext } from "~/lib/server/context.server";
 import { cn } from "~/lib/utils";
 import type { Route } from "./+types/index";
 

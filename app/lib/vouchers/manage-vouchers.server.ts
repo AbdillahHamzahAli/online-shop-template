@@ -2,9 +2,9 @@ import { and, desc, eq, exists, notExists, type SQL } from "drizzle-orm";
 import { z } from "zod";
 import type { Db } from "~/db/client.server";
 import { order, voucher } from "~/db/schema";
-import { isUniqueViolation } from "~/lib/db-errors.server";
 import type { ActionResult } from "~/lib/form";
 import { fromWibInput } from "~/lib/payments/wib";
+import { isUniqueViolation } from "~/lib/server/db-errors.server";
 
 // `abort` keeps the checks on the whole form from running on invalid fields.
 

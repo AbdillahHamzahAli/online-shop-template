@@ -17,8 +17,8 @@ import {
   productStatus,
   productVariant,
 } from "~/db/schema";
-import { isUniqueViolation } from "~/lib/db-errors.server";
 import type { ActionResult } from "~/lib/form";
+import { isUniqueViolation } from "~/lib/server/db-errors.server";
 import { nameAndSlug } from "./categories.server";
 import { contains } from "./contains.server";
 import { lockProduct } from "./lock-product.server";

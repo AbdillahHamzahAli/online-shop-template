@@ -23,10 +23,10 @@ import {
   statusForm,
   updateProduct,
 } from "~/lib/catalog/products.server";
-import { dbContext, imagesContext } from "~/lib/context.server";
+import { type AdminProduct, useProduct } from "~/lib/catalog/use-product";
 import { type ActionResult, parseForm } from "~/lib/form";
-import { requireUuid } from "~/lib/params.server";
-import { type AdminProduct, useProduct } from "~/lib/use-product";
+import { dbContext, imagesContext } from "~/lib/server/context.server";
+import { requireUuid } from "~/lib/server/params.server";
 import type { Route } from "./+types/details";
 
 export async function loader({ context }: Route.LoaderArgs) {

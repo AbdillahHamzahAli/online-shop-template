@@ -3,9 +3,9 @@ import { RouterContextProvider } from "react-router";
 import { beforeAll, describe, expect, it } from "vitest";
 import type { Db } from "~/db/client.server";
 import { user } from "~/db/schema";
-import { requireAdmin } from "~/lib/admin-auth.server";
-import { type Auth, createAuth } from "~/lib/auth.server";
-import { adminContext, authContext } from "~/lib/context.server";
+import { requireAdmin } from "~/lib/auth/admin-auth.server";
+import { type Auth, createAuth } from "~/lib/auth/auth.server";
+import { adminContext, authContext } from "~/lib/server/context.server";
 import { createTestDb } from "~/test/db.server";
 
 let db: Db;

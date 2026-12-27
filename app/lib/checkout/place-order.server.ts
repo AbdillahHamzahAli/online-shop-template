@@ -9,9 +9,9 @@ import {
 } from "~/db/schema";
 import { isSoldVariant, lockCart, readCart } from "~/lib/cart/cart.server";
 import type { Tx } from "~/lib/catalog/lock-product.server";
-import type { RajaOngkirConfig } from "~/lib/config.server";
 import { formatRupiah } from "~/lib/format";
 import { moveOrder } from "~/lib/orders/move-order.server";
+import type { RajaOngkirConfig } from "~/lib/server/config.server";
 import {
   type Destination,
   findRates,

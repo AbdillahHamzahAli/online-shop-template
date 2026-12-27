@@ -13,8 +13,8 @@ import {
 import { z } from "zod";
 import type { Db } from "~/db/client.server";
 import { category, product, productImage, productVariant } from "~/db/schema";
-import { SORT_ORDERS } from "~/lib/store-search";
 import { contains } from "./contains.server";
+import { SORT_ORDERS } from "./store-search";
 
 const PAGE_SIZE = 24;
 

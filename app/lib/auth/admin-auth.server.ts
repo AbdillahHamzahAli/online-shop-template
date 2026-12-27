@@ -1,6 +1,6 @@
 import { data, type MiddlewareFunction, redirect } from "react-router";
+import { adminContext, authContext } from "~/lib/server/context.server";
 import { hasAdminRole } from "./auth.server";
-import { adminContext, authContext } from "./context.server";
 
 /**
  * Guards every route below the one that uses it, actions included.

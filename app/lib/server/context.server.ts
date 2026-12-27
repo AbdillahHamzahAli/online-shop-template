@@ -1,6 +1,6 @@
 import { createContext } from "react-router";
 import type { Db } from "~/db/client.server";
-import type { Auth } from "./auth.server";
+import type { Auth } from "~/lib/auth/auth.server";
 import type { Config } from "./config.server";
 
 export type AdminUser = Auth["$Infer"]["Session"]["user"];

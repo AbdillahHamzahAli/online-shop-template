@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { Config } from "~/lib/config.server";
+import type { Config } from "~/lib/server/config.server";
 import { callRajaOngkir } from "./rajaongkir.server";
 
 export type Parcel = {

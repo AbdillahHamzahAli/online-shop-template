@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { requireUuid } from "~/lib/params.server";
+import { requireUuid } from "~/lib/server/params.server";
 
 it("returns a valid UUID", () => {
   const id = "0b5f3c9e-6d1a-4c55-9a36-0f4f2f7d8a11";

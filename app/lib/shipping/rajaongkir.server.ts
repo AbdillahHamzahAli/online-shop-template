@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { RajaOngkirConfig } from "~/lib/config.server";
+import type { RajaOngkirConfig } from "~/lib/server/config.server";
 
 const TIMEOUT_MS = 10_000;
 const envelope = z.object({ data: z.unknown() });

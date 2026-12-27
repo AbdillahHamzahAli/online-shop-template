@@ -1,7 +1,7 @@
 import { countCartUnits } from "~/lib/cart/cart.server";
 import { readCartId } from "~/lib/cart/cart-cookie.server";
 import { keepPageWhenOffline } from "~/lib/connection";
-import { configContext, dbContext } from "~/lib/context.server";
+import { configContext, dbContext } from "~/lib/server/context.server";
 import { searchDestinations } from "~/lib/shipping/rates.server";
 import type { Route } from "./+types/checkout-destinations";
 

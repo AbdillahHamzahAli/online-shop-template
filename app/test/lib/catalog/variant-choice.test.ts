@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { chooseOption, firstChoice, optionValues } from "~/lib/variant-choice";
+import { chooseOption, firstChoice, optionValues } from "~/lib/catalog/variant-choice";
 
 const make = (Size: string, Color: string, stock = 1) => ({
   options: { Size, Color },

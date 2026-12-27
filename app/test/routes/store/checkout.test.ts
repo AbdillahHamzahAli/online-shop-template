@@ -1,9 +1,9 @@
 import { RouterContextProvider } from "react-router";
 import { afterAll, beforeAll, expect, it, vi } from "vitest";
 import type { Db } from "~/db/client.server";
-import type { Config } from "~/lib/config.server";
-import { configContext, dbContext } from "~/lib/context.server";
 import { findOrder } from "~/lib/orders/queries.server";
+import type { Config } from "~/lib/server/config.server";
+import { configContext, dbContext } from "~/lib/server/context.server";
 import { action as cartAction } from "~/routes/store/cart";
 import { action, loader } from "~/routes/store/checkout";
 import { createTestDb } from "~/test/db.server";

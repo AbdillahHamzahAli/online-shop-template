@@ -48,7 +48,7 @@ in production this happens every 10 minutes.
 ## Structure
 
 - `app/db/`: database schema and connection
-- `app/lib/auth.server.ts`: login and role configuration
+- `app/lib/auth/auth.server.ts`: login and role configuration
 - `app/routes/`: pages and API; register them in `app/routes.ts`
 - `workers/app.ts`: Worker entry point
 - `cloudflare.config.ts`: database, image, queue, and secret bindings

@@ -2,14 +2,14 @@ import { Link, useNavigate, useNavigation } from "react-router";
 import { ProductGrid } from "~/components/store/product-grid";
 import { buttonVariants } from "~/components/ui/button";
 import { NativeSelect, NativeSelectOption } from "~/components/ui/native-select";
+import { SORT_ORDERS, type SortOrder, storeSearch } from "~/lib/catalog/store-search";
 import {
   listStoreCategories,
   listStoreProducts,
   storeFilters,
 } from "~/lib/catalog/storefront.server";
-import { dbContext } from "~/lib/context.server";
 import { formatNumber } from "~/lib/format";
-import { SORT_ORDERS, type SortOrder, storeSearch } from "~/lib/store-search";
+import { dbContext } from "~/lib/server/context.server";
 import { cn } from "~/lib/utils";
 import type { Route } from "./+types/products";
 

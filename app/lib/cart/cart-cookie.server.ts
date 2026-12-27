@@ -1,6 +1,6 @@
 import { createCookie } from "react-router";
 import { z } from "zod";
-import type { Config } from "~/lib/config.server";
+import type { Config } from "~/lib/server/config.server";
 
 const cartId = z.guid();
 

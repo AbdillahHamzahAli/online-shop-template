@@ -6,7 +6,7 @@ import { readCartId } from "~/lib/cart/cart-cookie.server";
 import { checkoutActionSchema } from "~/lib/checkout/checkout-form.server";
 import { placeOrder } from "~/lib/checkout/place-order.server";
 import { keepPageWhenOffline } from "~/lib/connection";
-import { configContext, dbContext } from "~/lib/context.server";
+import { configContext, dbContext } from "~/lib/server/context.server";
 import { parseForm } from "~/lib/form";
 import { cn } from "~/lib/utils";
 import { checkVoucher } from "~/lib/vouchers/apply-voucher.server";

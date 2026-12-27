@@ -27,9 +27,9 @@ import {
   listCategories,
   updateCategory,
 } from "~/lib/catalog/categories.server";
-import { dbContext } from "~/lib/context.server";
 import { type ActionResult, parseForm } from "~/lib/form";
-import { requireUuid } from "~/lib/params.server";
+import { dbContext } from "~/lib/server/context.server";
+import { requireUuid } from "~/lib/server/params.server";
 import type { Route } from "./+types/categories";
 
 export async function loader({ context }: Route.LoaderArgs) {

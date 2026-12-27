@@ -1,9 +1,9 @@
 import { and, asc, eq, gte, lte, sql } from "drizzle-orm";
 import type { Db } from "~/db/client.server";
 import { product, productVariant } from "~/db/schema";
-import { isUniqueViolation } from "~/lib/db-errors.server";
 import type { ActionResult } from "~/lib/form";
 import { formatNumber } from "~/lib/format";
+import { isUniqueViolation } from "~/lib/server/db-errors.server";
 import { lockProduct, type Tx } from "./lock-product.server";
 
 /** Largest value of a PostgreSQL `integer`, the type of stock and weight. */

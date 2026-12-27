@@ -1,8 +1,8 @@
 import { and, asc, eq, isNotNull, lt, or } from "drizzle-orm";
 import type { Db } from "~/db/client.server";
 import { order, payment } from "~/db/schema";
-import type { Config } from "~/lib/config.server";
 import { moveOrder } from "~/lib/orders/move-order.server";
+import type { Config } from "~/lib/server/config.server";
 import { settleIfPaid } from "./check-payment.server";
 
 /**

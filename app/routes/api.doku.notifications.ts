@@ -1,8 +1,8 @@
 import { data } from "react-router";
-import { configContext, dbContext } from "~/lib/context.server";
 import { transactionSchema } from "~/lib/payments/doku.server";
 import { handleNotification } from "~/lib/payments/handle-notification.server";
 import { isSignatureValid } from "~/lib/payments/signature.server";
+import { configContext, dbContext } from "~/lib/server/context.server";
 import type { Route } from "./+types/api.doku.notifications";
 
 const answer = (status: number) => new Response(null, { status });

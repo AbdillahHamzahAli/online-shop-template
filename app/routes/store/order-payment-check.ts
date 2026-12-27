@@ -1,7 +1,7 @@
 import { data } from "react-router";
-import { configContext, dbContext } from "~/lib/context.server";
-import { requireUuid } from "~/lib/params.server";
 import { checkOrderPayment } from "~/lib/payments/check-payment.server";
+import { configContext, dbContext } from "~/lib/server/context.server";
+import { requireUuid } from "~/lib/server/params.server";
 import type { Route } from "./+types/order-payment-check";
 
 export function loader() {

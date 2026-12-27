@@ -1,11 +1,11 @@
 import { RouterContextProvider } from "react-router";
 import { beforeEach, expect, it, vi } from "vitest";
-import type { Config } from "~/lib/config.server";
-import { configContext, dbContext } from "~/lib/context.server";
 import {
   startPayment,
   type StartResult,
 } from "~/lib/payments/start-payment.server";
+import type { Config } from "~/lib/server/config.server";
+import { configContext, dbContext } from "~/lib/server/context.server";
 import { action } from "~/routes/store/order-payment";
 
 vi.mock("~/lib/payments/start-payment.server");

@@ -31,8 +31,8 @@ import {
   useSidebar,
 } from "~/components/ui/sidebar";
 import { Toaster } from "~/components/ui/toast";
-import { requireAdmin } from "~/lib/admin-auth.server";
-import { adminContext } from "~/lib/context.server";
+import { requireAdmin } from "~/lib/auth/admin-auth.server";
+import { adminContext } from "~/lib/server/context.server";
 import { cn } from "~/lib/utils";
 import type { Route } from "./+types/layout";
 

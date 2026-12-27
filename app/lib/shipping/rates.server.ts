@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { RajaOngkirConfig } from "~/lib/config.server";
+import type { RajaOngkirConfig } from "~/lib/server/config.server";
 import { callRajaOngkir, type RajaOngkirResult } from "./rajaongkir.server";
 
 const HOUR = 60 * 60;

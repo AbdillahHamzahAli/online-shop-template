@@ -14,10 +14,10 @@ import {
   FieldLabel,
 } from "~/components/ui/field";
 import { Input } from "~/components/ui/input";
-import { authClient } from "~/lib/auth-client";
-import { hasAdminRole } from "~/lib/auth.server";
-import { authContext } from "~/lib/context.server";
-import { safeAdminRedirect } from "~/lib/redirect";
+import { authClient } from "~/lib/auth/auth-client";
+import { hasAdminRole } from "~/lib/auth/auth.server";
+import { safeAdminRedirect } from "~/lib/auth/redirect";
+import { authContext } from "~/lib/server/context.server";
 import type { Route } from "./+types/login";
 
 export async function loader({ request, url, context }: Route.LoaderArgs) {

@@ -1,6 +1,6 @@
 import { StoreIcon } from "lucide-react";
 import { Link, useRouteLoaderData } from "react-router";
-import { storeSearch } from "~/lib/store-search";
+import { storeSearch } from "~/lib/catalog/store-search";
 import type { loader } from "~/routes/store/layout";
 
 const shopLinks = [

@@ -1,6 +1,6 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import type { Db } from "~/db/client.server";
-import { createAuth } from "~/lib/auth.server";
+import { createAuth } from "~/lib/auth/auth.server";
 import { createTestDb } from "~/test/db.server";
 
 let db: Db;

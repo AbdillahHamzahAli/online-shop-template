@@ -1,7 +1,7 @@
 import { and, eq, isNotNull } from "drizzle-orm";
 import type { Db } from "~/db/client.server";
 import { payment } from "~/db/schema";
-import type { DokuConfig } from "~/lib/config.server";
+import type { DokuConfig } from "~/lib/server/config.server";
 import { checkPayment } from "./doku.server";
 import { settlePayment } from "./settle-payment.server";
 

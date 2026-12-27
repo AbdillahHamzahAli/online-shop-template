@@ -6,7 +6,7 @@ import {
   FieldLabel,
 } from "~/components/ui/field";
 import { Input } from "~/components/ui/input";
-import { slugify } from "~/lib/slug";
+import { slugify } from "~/lib/catalog/slug";
 
 export type FieldErrors = Record<string, string[]> | undefined;
 

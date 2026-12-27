@@ -1,5 +1,6 @@
 import { variantActionSchema } from "~/components/admin/variants/forms.server";
 import { VariantsPage } from "~/components/admin/variants/variants-page";
+import { useProduct } from "~/lib/catalog/use-product";
 import {
   adjustStock,
   createVariant,
@@ -8,10 +9,9 @@ import {
   setOptionNames,
   updateVariant,
 } from "~/lib/catalog/variants.server";
-import { dbContext } from "~/lib/context.server";
 import { type ActionResult, parseForm } from "~/lib/form";
-import { requireUuid } from "~/lib/params.server";
-import { useProduct } from "~/lib/use-product";
+import { dbContext } from "~/lib/server/context.server";
+import { requireUuid } from "~/lib/server/params.server";
 import type { Route } from "./+types/variants";
 
 export async function loader({ params, context }: Route.LoaderArgs) {

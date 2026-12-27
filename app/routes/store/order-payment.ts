@@ -1,8 +1,8 @@
 import { data, redirect } from "react-router";
-import { configContext, dbContext } from "~/lib/context.server";
 import type { ActionResult } from "~/lib/form";
-import { requireUuid } from "~/lib/params.server";
 import { startPayment } from "~/lib/payments/start-payment.server";
+import { configContext, dbContext } from "~/lib/server/context.server";
+import { requireUuid } from "~/lib/server/params.server";
 import type { Route } from "./+types/order-payment";
 
 /** For whoever opens this address by hand or reloads it. */

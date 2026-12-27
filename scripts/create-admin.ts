@@ -7,7 +7,7 @@ import { Client } from "pg";
 import { z } from "zod";
 import { createDb, type Db } from "~/db/client.server";
 import { user } from "~/db/schema";
-import { createAuth, hasAdminRole } from "~/lib/auth.server";
+import { createAuth, hasAdminRole } from "~/lib/auth/auth.server";
 
 /** A failure whose message is safe and useful to show. */
 class ExpectedError extends Error {}

@@ -1,4 +1,4 @@
-import { authContext } from "~/lib/context.server";
+import { authContext } from "~/lib/server/context.server";
 import type { Route } from "./+types/api.auth.$";
 
 export function loader({ request, context }: Route.LoaderArgs) {

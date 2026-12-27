@@ -5,8 +5,8 @@ import { Button } from "~/components/ui/button";
 import { FieldError, FieldGroup } from "~/components/ui/field";
 import { listCategories } from "~/lib/catalog/categories.server";
 import { createProduct, productForm } from "~/lib/catalog/products.server";
-import { dbContext } from "~/lib/context.server";
 import { parseForm } from "~/lib/form";
+import { dbContext } from "~/lib/server/context.server";
 import type { Route } from "./+types/new";
 
 export async function loader({ context }: Route.LoaderArgs) {

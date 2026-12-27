@@ -17,9 +17,9 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "~/components/ui/empty";
-import { dbContext } from "~/lib/context.server";
 import { type ActionResult, parseForm } from "~/lib/form";
-import { requireUuid } from "~/lib/params.server";
+import { dbContext } from "~/lib/server/context.server";
+import { requireUuid } from "~/lib/server/params.server";
 import {
   createVoucher,
   deleteVoucher,

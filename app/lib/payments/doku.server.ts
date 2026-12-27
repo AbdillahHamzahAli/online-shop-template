@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { DokuConfig } from "~/lib/config.server";
+import type { DokuConfig } from "~/lib/server/config.server";
 import { signRequest } from "./signature.server";
 import { fromDokuDate } from "./wib";
 

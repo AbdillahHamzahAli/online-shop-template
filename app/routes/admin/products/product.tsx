@@ -2,9 +2,9 @@ import { ArrowLeftIcon } from "lucide-react";
 import { data, Link, NavLink, Outlet } from "react-router";
 import { ProductStatusBadge } from "~/components/admin/catalog/product-status";
 import { findProduct } from "~/lib/catalog/queries.server";
-import { dbContext } from "~/lib/context.server";
-import { requireUuid } from "~/lib/params.server";
-import type { AdminProduct } from "~/lib/use-product";
+import type { AdminProduct } from "~/lib/catalog/use-product";
+import { dbContext } from "~/lib/server/context.server";
+import { requireUuid } from "~/lib/server/params.server";
 import type { Route } from "./+types/product";
 
 export async function loader({ params, context }: Route.LoaderArgs) {

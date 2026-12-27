@@ -1,6 +1,6 @@
 import { RouterContextProvider } from "react-router";
 import { expect, it } from "vitest";
-import { dbContext, imagesContext } from "~/lib/context.server";
+import { dbContext, imagesContext } from "~/lib/server/context.server";
 import { action } from "~/routes/admin/products/images";
 
 /** These requests must be refused before the database or R2 is used. */

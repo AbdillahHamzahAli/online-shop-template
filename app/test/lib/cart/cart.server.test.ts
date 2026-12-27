@@ -10,7 +10,7 @@ import {
   removeFromCart,
   setQuantity,
 } from "~/lib/cart/cart.server";
-import type { Config } from "~/lib/config.server";
+import type { Config } from "~/lib/server/config.server";
 import { createTestDb } from "~/test/db.server";
 import { createTestVariant } from "~/test/orders.server";
 

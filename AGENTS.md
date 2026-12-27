@@ -42,7 +42,7 @@ After changing code, run `bun run typecheck` and `bun run test`. There is no lin
 `workers/app.ts` creates a database client and an auth instance for every request and puts them in a `RouterContextProvider`. Loaders and actions read them from the context:
 
 ```ts
-import { authContext, dbContext } from "~/lib/context.server";
+import { authContext, dbContext } from "~/lib/server/context.server";
 
 export async function loader({ request, context }: Route.LoaderArgs) {
   const db = context.get(dbContext);
@@ -51,7 +51,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
 ```
 
 - Never store `db` or `auth` in module-level variables. Workers must not reuse connections across requests; Hyperdrive handles pooling.
-- `PRODUCT_IMAGES` (R2) is available as `imagesContext`. When `CLOUDFLARE_API_TOKEN` is set, `bun run dev` reads and writes the real bucket. Leave it unset for tests and experiments, so they use the local simulation. To use another binding, such as `JOBS` (queue), add a new context in `app/lib/context.server.ts` and set it in `workers/app.ts`.
+- `PRODUCT_IMAGES` (R2) is available as `imagesContext`. When `CLOUDFLARE_API_TOKEN` is set, `bun run dev` reads and writes the real bucket. Leave it unset for tests and experiments, so they use the local simulation. To use another binding, such as `JOBS` (queue), add a new context in `app/lib/server/context.server.ts` and set it in `workers/app.ts`.
 - `JOBS` is only a producer binding so far; there is no `queue` handler to process its messages.
 
 ## Routes
@@ -60,13 +60,14 @@ export async function loader({ request, context }: Route.LoaderArgs) {
 - Import types from `./+types/<file-name>`. If the types do not exist yet, run `bun run typecheck`.
 - Server-only code uses the `.server.ts` suffix so it stays out of the browser bundle.
 - Use the `~/` alias for imports from `app/`.
+- `app/lib/` has one folder per subject: `auth/`, `cart/`, `catalog/`, `checkout/`, `orders/`, `payments/`, `reports/`, `shipping/`, `vouchers/`, and `server/` for what every request needs (context, configuration, scheduled jobs). Only helpers for the whole app, such as `format.ts`, stay directly in it.
 - Before using a React Router API, read `.agents/skills/react-router/SKILL.md` and the docs for the installed version in `node_modules/react-router/docs/`.
 
 ## Database
 
 - `app/db/schema.ts` is the schema entry point for Drizzle and Better Auth. New tables must be exported from it.
 - Store tables live in `app/db/shop-schema.ts`.
-- `app/db/auth-schema.ts` is generated; do not edit it by hand. Change the plugins in `app/lib/auth.server.ts`, then run `auth:generate`, `db:generate`, and `db:migrate` in that order.
+- `app/db/auth-schema.ts` is generated; do not edit it by hand. Change the plugins in `app/lib/auth/auth.server.ts`, then run `auth:generate`, `db:generate`, and `db:migrate` in that order.
 - Never change a migration in `drizzle/` that has already been applied. Create a new one.
 - `drizzle.config.ts` prefers `DATABASE_URL` over the local URL. When that variable is set, `db:migrate` and `db:studio` act on that database, which may be production.
 - Hyperdrive caching must stay disabled so stock and prices are never stale.
@@ -116,7 +117,7 @@ Payment code is in `app/lib/payments/`. Documentation: https://developers.doku.c
 
 ## Auth
 
-- Better Auth handles `/api/auth/*`. In the browser, use `authClient` from `~/lib/auth-client`.
+- Better Auth handles `/api/auth/*`. In the browser, use `authClient` from `~/lib/auth/auth-client`.
 - Check the session and `role` in loaders and actions. Hiding UI elements is not access control.
 
 ## Admin
@@ -126,7 +127,7 @@ Payment code is in `app/lib/payments/`. Documentation: https://developers.doku.c
 - Validate forms with `parseForm(schema, formData)` and return an `ActionResult` (`app/lib/form.ts`). Expected failures are returned, not thrown.
 - Do not check for duplicates before writing. Catch the error and use `isUniqueViolation(error, constraintName)`.
 - Call `lockProduct(tx, productId)` first in every transaction that depends on or changes a product's status, option names, set of variants, or image order. It keeps an active variant on every active product.
-- Child routes of a product read it with `useProduct()` from `~/lib/use-product`.
+- Child routes of a product read it with `useProduct()` from `~/lib/catalog/use-product`.
 - Orders: queries are in `app/lib/orders/admin-orders.server.ts` and changes in `manage-orders.server.ts`. `possibleActions(status)` in `actions.ts` decides which buttons show. Admin times are in WIB; use `formatDateTime` from `~/lib/orders/dates`.
 - The dashboard reads its sales figures from `getSalesReport` (`app/lib/reports/sales-report.server.ts`), with periods in WIB.
 - Show a toast with `toast.add({ title, type: "success" })` from `~/components/ui/toast`, in the store as well.
@@ -134,7 +135,7 @@ Payment code is in `app/lib/payments/`. Documentation: https://developers.doku.c
 ## Store
 
 - The store opens with the product list: `/` redirects to `/products`.
-- Shopper pages are children of `routes/store/layout.tsx`. Its `ErrorBoundary` shows errors; throw `data(null, { status: 404 })` for a missing page. Build addresses of the product list (`/products?category=...&sort=...`) with `storeSearch()` from `~/lib/store-search`.
+- Shopper pages are children of `routes/store/layout.tsx`. Its `ErrorBoundary` shows errors; throw `data(null, { status: 404 })` for a missing page. Build addresses of the product list (`/products?category=...&sort=...`) with `storeSearch()` from `~/lib/catalog/store-search`.
 - Read the catalog through `app/lib/catalog/storefront.server.ts`. It only returns active products and active variants, so drafts never reach shoppers.
 - The chosen variant is in the URL as `?variant=<sku>`.
 - The design is pure black and white, set by `.store` in `app/app.css`; only product photos, errors, and the icon that removes a cart line bring color. Put `dark` on a black section to invert its tokens. Headings use `font-stretch-expanded`.

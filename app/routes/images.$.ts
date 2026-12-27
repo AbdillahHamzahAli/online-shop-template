@@ -1,5 +1,5 @@
 import { isImageKey } from "~/lib/catalog/images.server";
-import { imagesContext } from "~/lib/context.server";
+import { imagesContext } from "~/lib/server/context.server";
 import type { Route } from "./+types/images.$";
 
 /** Serves product images from R2 to everyone. */

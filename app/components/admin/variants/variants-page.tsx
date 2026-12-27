@@ -20,8 +20,8 @@ import {
   EmptyHeader,
   EmptyTitle,
 } from "~/components/ui/empty";
+import type { AdminProduct } from "~/lib/catalog/use-product";
 import type { AdminVariant } from "~/lib/catalog/variants.server";
-import type { AdminProduct } from "~/lib/use-product";
 import { DeleteVariantDialog } from "./delete-variant-dialog";
 import { OptionsForm } from "./options-form";
 import { StockForm } from "./stock-form";

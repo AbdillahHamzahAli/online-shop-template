@@ -10,11 +10,11 @@ import { AddToCart } from "~/components/store/cart/add-to-cart";
 import { Gallery } from "~/components/store/gallery";
 import { Price } from "~/components/store/price";
 import { VariantPicker } from "~/components/store/variant-picker";
+import { storeSearch } from "~/lib/catalog/store-search";
 import { findStoreProduct } from "~/lib/catalog/storefront.server";
-import { dbContext } from "~/lib/context.server";
+import { firstChoice } from "~/lib/catalog/variant-choice";
 import { formatNumber } from "~/lib/format";
-import { storeSearch } from "~/lib/store-search";
-import { firstChoice } from "~/lib/variant-choice";
+import { dbContext } from "~/lib/server/context.server";
 import type { Route } from "./+types/product";
 
 /** From this stock down, shoppers see how many are left. */

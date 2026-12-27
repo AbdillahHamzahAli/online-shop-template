@@ -22,10 +22,10 @@ import {
   updateImage,
   uploadImages,
 } from "~/lib/catalog/images.server";
-import { dbContext, imagesContext } from "~/lib/context.server";
+import { useProduct } from "~/lib/catalog/use-product";
 import { type ActionResult, parseForm } from "~/lib/form";
-import { requireUuid } from "~/lib/params.server";
-import { useProduct } from "~/lib/use-product";
+import { dbContext, imagesContext } from "~/lib/server/context.server";
+import { requireUuid } from "~/lib/server/params.server";
 import type { Route } from "./+types/images";
 
 export async function loader({ params, context }: Route.LoaderArgs) {

@@ -12,7 +12,7 @@ import {
   SidebarMenuItem,
 } from "~/components/ui/sidebar";
 import { toast } from "~/components/ui/toast";
-import { authClient } from "~/lib/auth-client";
+import { authClient } from "~/lib/auth/auth-client";
 
 type UserMenuProps = { name: string; email: string };
 

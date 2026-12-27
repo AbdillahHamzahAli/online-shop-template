@@ -12,11 +12,11 @@ import {
 } from "~/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "~/components/ui/tabs";
 import { countOutOfStockVariants } from "~/lib/catalog/queries.server";
-import { dbContext } from "~/lib/context.server";
 import { formatNumber, formatRupiah } from "~/lib/format";
 import { getOrderCounts } from "~/lib/orders/admin-orders.server";
 import { PERIODS, periodLabels } from "~/lib/reports/period";
 import { getSalesReport, reportFilters } from "~/lib/reports/sales-report.server";
+import { dbContext } from "~/lib/server/context.server";
 import type { Route } from "./+types/dashboard";
 
 export async function loader({ url, context }: Route.LoaderArgs) {

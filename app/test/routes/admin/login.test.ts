@@ -3,8 +3,8 @@ import { RouterContextProvider } from "react-router";
 import { beforeAll, describe, expect, it } from "vitest";
 import type { Db } from "~/db/client.server";
 import { user } from "~/db/schema";
-import { type Auth, createAuth } from "~/lib/auth.server";
-import { authContext } from "~/lib/context.server";
+import { type Auth, createAuth } from "~/lib/auth/auth.server";
+import { authContext } from "~/lib/server/context.server";
 import { loader } from "~/routes/admin/login";
 import { createTestDb } from "~/test/db.server";
 

@@ -6,7 +6,7 @@ import {
 } from "~/components/ui/native-select";
 import { Textarea } from "~/components/ui/textarea";
 import type { CategoryListItem } from "~/lib/catalog/categories.server";
-import type { AdminProduct } from "~/lib/use-product";
+import type { AdminProduct } from "~/lib/catalog/use-product";
 import { type FieldErrors, NameSlugFields } from "./name-slug-fields";
 
 type ProductFieldsProps = {

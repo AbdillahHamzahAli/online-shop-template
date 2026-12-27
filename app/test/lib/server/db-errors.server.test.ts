@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { category, product } from "~/db/schema";
-import { isUniqueViolation } from "~/lib/db-errors.server";
+import { isUniqueViolation } from "~/lib/server/db-errors.server";
 import { createTestDb } from "~/test/db.server";
 
 it("recognizes only the named unique constraint", async () => {

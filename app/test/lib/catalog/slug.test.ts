@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { slugify } from "~/lib/slug";
+import { slugify } from "~/lib/catalog/slug";
 
 it.each([
   ["Kaos Polos (Hitam)", "kaos-polos-hitam"],

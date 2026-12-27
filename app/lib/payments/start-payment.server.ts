@@ -1,8 +1,8 @@
 import { and, eq, isNull } from "drizzle-orm";
 import type { Db } from "~/db/client.server";
 import { order, payment } from "~/db/schema";
-import type { Config, DokuConfig } from "~/lib/config.server";
 import { lockOrder } from "~/lib/orders/move-order.server";
+import type { Config, DokuConfig } from "~/lib/server/config.server";
 import { createCheckoutPage } from "./doku.server";
 
 const MINUTE_MS = 60_000;

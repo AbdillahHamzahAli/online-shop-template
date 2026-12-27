@@ -2,8 +2,8 @@ import { asc, count, eq } from "drizzle-orm";
 import { z } from "zod";
 import type { Db } from "~/db/client.server";
 import { category, product } from "~/db/schema";
-import { isUniqueViolation } from "~/lib/db-errors.server";
 import type { ActionResult } from "~/lib/form";
+import { isUniqueViolation } from "~/lib/server/db-errors.server";
 
 const maxLength = "Use at most 200 characters.";
 

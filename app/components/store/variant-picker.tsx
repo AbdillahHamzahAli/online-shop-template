@@ -1,5 +1,5 @@
 import type { StoreProduct } from "~/lib/catalog/storefront.server";
-import { chooseOption, optionValues } from "~/lib/variant-choice";
+import { chooseOption, optionValues } from "~/lib/catalog/variant-choice";
 
 type Variant = StoreProduct["variants"][number];
 

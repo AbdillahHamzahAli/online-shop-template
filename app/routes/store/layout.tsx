@@ -9,7 +9,7 @@ import { buttonVariants } from "~/components/ui/button";
 import { countCartUnits } from "~/lib/cart/cart.server";
 import { readCartId } from "~/lib/cart/cart-cookie.server";
 import { listStoreCategories } from "~/lib/catalog/storefront.server";
-import { configContext, dbContext } from "~/lib/context.server";
+import { configContext, dbContext } from "~/lib/server/context.server";
 import { cn } from "~/lib/utils";
 import type { Route } from "./+types/layout";
 

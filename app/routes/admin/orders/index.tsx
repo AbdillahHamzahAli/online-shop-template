@@ -14,8 +14,8 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "~/components/ui/empty";
-import { dbContext } from "~/lib/context.server";
 import { listOrders, orderFilters } from "~/lib/orders/admin-orders.server";
+import { dbContext } from "~/lib/server/context.server";
 import { cn } from "~/lib/utils";
 import type { Route } from "./+types/index";
 

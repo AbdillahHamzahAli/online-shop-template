@@ -3,11 +3,11 @@ import { Costs } from "~/components/store/costs";
 import { PaymentPanel } from "~/components/store/order/payment-panel";
 import { SaveLink } from "~/components/store/order/save-link";
 import { ShipmentPanel } from "~/components/store/order/shipment-panel";
-import { configContext, dbContext } from "~/lib/context.server";
 import { formatNumber, formatRupiah } from "~/lib/format";
 import { findOrder } from "~/lib/orders/queries.server";
 import { type OrderStatus, orderStatusLabels } from "~/lib/orders/status";
-import { requireUuid } from "~/lib/params.server";
+import { configContext, dbContext } from "~/lib/server/context.server";
+import { requireUuid } from "~/lib/server/params.server";
 import type { Route } from "./+types/order";
 
 /** Whoever has the link can open the order, so the ID must stay secret. */

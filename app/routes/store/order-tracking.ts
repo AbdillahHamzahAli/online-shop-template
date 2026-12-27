@@ -1,8 +1,8 @@
 import { eq } from "drizzle-orm";
 import { data } from "react-router";
 import { order } from "~/db/schema";
-import { configContext, dbContext } from "~/lib/context.server";
-import { requireUuid } from "~/lib/params.server";
+import { configContext, dbContext } from "~/lib/server/context.server";
+import { requireUuid } from "~/lib/server/params.server";
 import { trackParcel } from "~/lib/shipping/tracking.server";
 import type { Route } from "./+types/order-tracking";
 

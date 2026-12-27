@@ -1,6 +1,6 @@
 import { RouterContextProvider } from "react-router";
 import { expect, it } from "vitest";
-import { imagesContext } from "~/lib/context.server";
+import { imagesContext } from "~/lib/server/context.server";
 import { loader } from "~/routes/images.$";
 
 const id = "0b5cfd5e-6d9f-4a57-9f3c-1f2f0f5a7b11";
