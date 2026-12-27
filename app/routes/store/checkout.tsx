@@ -7,6 +7,7 @@ import { checkoutActionSchema } from "~/lib/checkout/checkout-form.server";
 import { placeOrder } from "~/lib/checkout/place-order.server";
 import { keepPageWhenOffline } from "~/lib/connection";
 import { configContext, dbContext } from "~/lib/server/context.server";
+import { logRefusal } from "~/lib/server/log.server";
 import { parseForm } from "~/lib/form";
 import { cn } from "~/lib/utils";
 import { checkVoucher } from "~/lib/vouchers/apply-voucher.server";
@@ -28,7 +29,7 @@ export async function action({ request, context }: Route.ActionArgs) {
   const form = parseForm(checkoutActionSchema, await request.formData());
   if (!form.ok) return form;
   if (!config.rajaOngkir) {
-    return { ok: false as const, formError: "Checkout is closed." };
+    return refuse("Checkout is closed.");
   }
 
   const cartId = await readCartId(request, config);
@@ -36,14 +37,21 @@ export async function action({ request, context }: Route.ActionArgs) {
     const { voucherCode, email } = form.data;
     const { subtotal } = await readCart(db, cartId);
     const result = await checkVoucher(db, { code: voucherCode, subtotal, email });
-    if (!result.ok) return { ok: false as const, formError: result.message };
+    if (!result.ok) return refuse(result.message);
     const { code, discount } = result;
     return { ok: true as const, voucher: { code, discount } };
   }
 
-  const placed = await placeOrder(db, config.rajaOngkir, cartId, form.data);
+  const placed = await logRefusal(
+    placeOrder(db, config.rajaOngkir, cartId, form.data),
+  );
   if (!placed.ok) return placed;
   throw redirect(`/orders/${placed.orderId}`);
+}
+
+function refuse(formError: string) {
+  const refusal = { ok: false as const, formError, fieldErrors: undefined };
+  return logRefusal(refusal);
 }
 
 export function clientAction({ serverAction }: Route.ClientActionArgs) {

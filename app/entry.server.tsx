@@ -2,7 +2,9 @@ import type { EntryContext, HandleErrorFunction } from "react-router";
 import { ServerRouter } from "react-router";
 import { isbot } from "isbot";
 import { renderToReadableStream } from "react-dom/server";
+import { ErrorCodeContext, toErrorCode } from "~/lib/error-code";
 import { logRequestError } from "~/lib/server/log.server";
+import { getTrace } from "~/lib/server/trace.server";
 
 /** Without this, React Router logs errors with everything in them. */
 export const handleError: HandleErrorFunction = (error, { request }) => {
@@ -19,9 +21,18 @@ export default async function handleRequest(
 	let shellRendered = false;
 	const userAgent = request.headers.get("user-agent");
 
+	const trace = getTrace();
+	const errorCode =
+		trace && responseStatusCode >= 500 ? toErrorCode(trace.id) : undefined;
+
 	const body = await renderToReadableStream(
-		<ServerRouter context={routerContext} url={request.url} />,
+		<ErrorCodeContext value={() => errorCode}>
+			<ServerRouter context={routerContext} url={request.url} />
+		</ErrorCodeContext>,
 		{
+			// The browser needs it to render the same page.
+			bootstrapScriptContent:
+				errorCode && `window.errorCode=${JSON.stringify(errorCode)}`,
 			onError(error: unknown) {
 				responseStatusCode = 500;
 				// Log streaming rendering errors from inside the shell.  Don't log

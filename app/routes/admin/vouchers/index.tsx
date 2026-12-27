@@ -20,6 +20,7 @@ import {
 import { type ActionResult, parseForm } from "~/lib/form";
 import { dbContext } from "~/lib/server/context.server";
 import { requireUuid } from "~/lib/server/params.server";
+import { logRefusal } from "~/lib/server/log.server";
 import {
   createVoucher,
   deleteVoucher,
@@ -46,20 +47,20 @@ export async function action({
   switch (formData.get("intent")) {
     case "create": {
       const form = parseForm(voucherForm, formData);
-      return form.ok ? createVoucher(db, form.data) : form;
+      return form.ok ? logRefusal(createVoucher(db, form.data)) : form;
     }
     case "update": {
       const form = parseForm(voucherForm, formData);
-      return form.ok ? updateVoucher(db, voucherId(), form.data) : form;
+      return form.ok
+        ? logRefusal(updateVoucher(db, voucherId(), form.data))
+        : form;
     }
     case "set-active":
-      return setVoucherActive(
-        db,
-        voucherId(),
-        formData.get("isActive") === "true",
+      return logRefusal(
+        setVoucherActive(db, voucherId(), formData.get("isActive") === "true"),
       );
     case "delete":
-      return deleteVoucher(db, voucherId());
+      return logRefusal(deleteVoucher(db, voucherId()));
     default:
       throw data(null, { status: 400, statusText: "Bad Request" });
   }

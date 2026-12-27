@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { logValidation } from "~/lib/server/log.server";
 
 /** What every admin action returns. Expected failures are returned, not thrown. */
 export type ActionResult =
@@ -31,12 +32,17 @@ export function parseForm<S extends z.ZodType>(
     ),
   );
   const result = schema.safeParse(values);
-  if (result.success) return { ok: true, data: result.data };
+  if (result.success) {
+    logValidation();
+    return { ok: true, data: result.data };
+  }
 
   const { formErrors, fieldErrors } = z.flattenError(result.error);
-  return {
-    ok: false,
+  const failure = {
+    ok: false as const,
     formError: formErrors[0],
     fieldErrors: fieldErrors as Record<string, string[]>,
   };
+  logValidation(failure);
+  return failure;
 }

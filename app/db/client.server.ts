@@ -1,5 +1,6 @@
 import { drizzle } from "drizzle-orm/node-postgres";
-import { DatabaseError, Pool, type PoolClient } from "pg";
+import { Client, DatabaseError, Pool, type PoolClient } from "pg";
+import { logQuery } from "~/lib/server/log-query.server";
 import { logWarning } from "~/lib/server/log.server";
 import * as schema from "./schema";
 
@@ -7,6 +8,33 @@ import * as schema from "./schema";
 const RETRY_DELAYS_MS = [200, 800];
 
 type ConnectCallback = Parameters<Pool["connect"]>[0];
+
+type QueryResultCount = { rowCount: number | null };
+
+/** Every query goes through this, also those inside a transaction. */
+class LoggingClient extends Client {
+  // The original has seven overloads, and all of them pass through unchanged.
+  query(...args: any[]): any {
+    const [config] = args;
+    const sql: string = typeof config === "string" ? config : config.text;
+    const callback = args.at(-1);
+    if (typeof callback !== "function") {
+      const result = super.query(...(args as [string]));
+      logQuery(sql, result);
+      return result;
+    }
+    // `Pool.query` calls it this way.
+    const finished = new Promise<QueryResultCount>((resolve, reject) => {
+      args[args.length - 1] = (error: unknown, result: QueryResultCount) => {
+        if (error) reject(error);
+        else resolve(result);
+        callback(error, result);
+      };
+    });
+    logQuery(sql, finished);
+    return super.query(...(args as [string]));
+  }
+}
 
 /**
  * Tries again when a connection cannot be made. That is always safe, because
@@ -47,7 +75,7 @@ class RetryingPool extends Pool {
  * requests; Hyperdrive handles pooling between them.
  */
 export function createDb(connectionString: string) {
-  return drizzle(new RetryingPool({ connectionString, max: 5 }), { schema });
+  return drizzle(new RetryingPool({ connectionString, max: 5, Client: LoggingClient }), { schema });
 }
 
 export type Db = ReturnType<typeof createDb>;

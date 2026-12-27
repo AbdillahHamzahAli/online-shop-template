@@ -30,6 +30,7 @@ import {
 import { type ActionResult, parseForm } from "~/lib/form";
 import { dbContext } from "~/lib/server/context.server";
 import { requireUuid } from "~/lib/server/params.server";
+import { logRefusal } from "~/lib/server/log.server";
 import type { Route } from "./+types/categories";
 
 export async function loader({ context }: Route.LoaderArgs) {
@@ -47,14 +48,16 @@ export async function action({
   switch (formData.get("intent")) {
     case "create": {
       const form = parseForm(categoryForm, formData);
-      return form.ok ? createCategory(db, form.data) : form;
+      return form.ok ? logRefusal(createCategory(db, form.data)) : form;
     }
     case "update": {
       const form = parseForm(categoryForm, formData);
-      return form.ok ? updateCategory(db, categoryId(), form.data) : form;
+      return form.ok
+        ? logRefusal(updateCategory(db, categoryId(), form.data))
+        : form;
     }
     case "delete":
-      return deleteCategory(db, categoryId());
+      return logRefusal(deleteCategory(db, categoryId()));
     default:
       throw data(null, { status: 400, statusText: "Bad Request" });
   }

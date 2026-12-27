@@ -7,6 +7,7 @@ import { requireAdmin } from "~/lib/auth/admin-auth.server";
 import { type Auth, createAuth } from "~/lib/auth/auth.server";
 import { adminContext, authContext } from "~/lib/server/context.server";
 import { logEvent } from "~/lib/server/log.server";
+import { withTrace } from "~/lib/server/trace.server";
 import { createTestDb } from "~/test/db.server";
 
 let db: Db;
@@ -90,10 +91,15 @@ describe("requireAdmin", () => {
 
   it("adds the admin to what is logged for the request", async () => {
     const log = vi.spyOn(console, "log").mockImplementation(() => {});
-    const context = await runGuard(await signUp("log@example.test", "admin"));
+    const cookie = await signUp("log@example.test", "admin");
+    const context = await withTrace({ type: "unknown" }, () =>
+      runGuard(cookie),
+    );
     expect(log).toHaveBeenLastCalledWith({
+      traceId: expect.any(String),
+      step: "event",
       message: "Something changed",
-      adminId: context.get(adminContext).id,
+      actor: { type: "admin", id: context.get(adminContext).id },
     });
     log.mockRestore();
   });

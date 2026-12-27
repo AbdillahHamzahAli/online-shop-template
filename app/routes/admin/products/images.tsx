@@ -26,6 +26,7 @@ import { useProduct } from "~/lib/catalog/use-product";
 import { type ActionResult, parseForm } from "~/lib/form";
 import { dbContext, imagesContext } from "~/lib/server/context.server";
 import { requireUuid } from "~/lib/server/params.server";
+import { logRefusal } from "~/lib/server/log.server";
 import type { Route } from "./+types/images";
 
 export async function loader({ params, context }: Route.LoaderArgs) {
@@ -79,13 +80,15 @@ export async function action({ request, params, context }: Route.ActionArgs) {
   const bucket = context.get(imagesContext);
   switch (form.data.intent) {
     case "upload":
-      return uploadImages(db, bucket, { productId, files: form.data.images });
+      return logRefusal(
+        uploadImages(db, bucket, { productId, files: form.data.images }),
+      );
     case "update":
-      return updateImage(db, { productId, ...form.data });
+      return logRefusal(updateImage(db, { productId, ...form.data }));
     case "move":
-      return moveImage(db, { productId, ...form.data });
+      return logRefusal(moveImage(db, { productId, ...form.data }));
     case "delete":
-      return deleteImage(db, bucket, { productId, ...form.data });
+      return logRefusal(deleteImage(db, bucket, { productId, ...form.data }));
   }
 }
 

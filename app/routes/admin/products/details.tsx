@@ -27,6 +27,7 @@ import { type AdminProduct, useProduct } from "~/lib/catalog/use-product";
 import { type ActionResult, parseForm } from "~/lib/form";
 import { dbContext, imagesContext } from "~/lib/server/context.server";
 import { requireUuid } from "~/lib/server/params.server";
+import { logRefusal } from "~/lib/server/log.server";
 import type { Route } from "./+types/details";
 
 export async function loader({ context }: Route.LoaderArgs) {
@@ -45,17 +46,19 @@ export async function action({
   switch (formData.get("intent")) {
     case "save": {
       const form = parseForm(productForm, formData);
-      return form.ok ? updateProduct(db, productId, form.data) : form;
+      return form.ok
+        ? logRefusal(updateProduct(db, productId, form.data))
+        : form;
     }
     case "status": {
       const form = parseForm(statusForm, formData);
       return form.ok
-        ? setProductStatus(db, productId, form.data.status)
+        ? logRefusal(setProductStatus(db, productId, form.data.status))
         : form;
     }
     case "delete": {
       const bucket = context.get(imagesContext);
-      const result = await deleteProduct(db, bucket, productId);
+      const result = await logRefusal(deleteProduct(db, bucket, productId));
       return { ...result, redirectTo: "/admin/products" };
     }
     default:

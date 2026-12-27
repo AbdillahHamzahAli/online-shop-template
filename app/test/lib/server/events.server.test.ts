@@ -9,8 +9,8 @@ import { moveOrder } from "~/lib/orders/move-order.server";
 import { expireOrders } from "~/lib/payments/expire-orders.server";
 import { createRefund } from "~/lib/payments/refunds.server";
 import { settlePayment } from "~/lib/payments/settle-payment.server";
-import { withLogFields } from "~/lib/server/log.server";
 import { runScheduledJobs } from "~/lib/server/scheduled-jobs.server";
+import { withTrace } from "~/lib/server/trace.server";
 import { transact } from "~/lib/server/transaction.server";
 import { createTestDb } from "~/test/db.server";
 import { createTestOrder, createTestVariant } from "~/test/orders.server";
@@ -56,9 +56,10 @@ it("tells the story of an order without its secret ID or personal data", async (
   await startProcessing(db, order.id);
   await shipOrder(db, order.id, "JP123");
 
-  const moved = { message: "The status of an order changed", orderNumber };
+  const moved = { step: "event", message: "The status of an order changed", orderNumber };
   expect(events()).toEqual([
     {
+      step: "event",
       message: "A payment was received",
       paymentId: paid.id,
       invoiceNumber: "INVOICE1",
@@ -88,7 +89,7 @@ it("does not log what was rolled back or did not change", async () => {
 
 it("shows which admin changed a price, and from what", async () => {
   const variant = await createTestVariant(db, { price: 100_000 });
-  await withLogFields({ adminId: "admin-1" }, () =>
+  await withTrace({ type: "admin", id: "admin-1" }, () =>
     updateVariant(db, variant.productId, variant.id, {
       optionNames: [],
       optionValues: [],
@@ -101,8 +102,10 @@ it("shows which admin changed a price, and from what", async () => {
   );
   expect(events()).toEqual([
     {
+      step: "event",
       message: "A variant was changed",
-      adminId: "admin-1",
+      traceId: expect.any(String),
+      actor: { type: "admin", id: "admin-1" },
       productId: variant.productId,
       variantId: variant.id,
       sku: variant.sku,
@@ -161,14 +164,17 @@ it("logs accounts, sign-ins, and failed sign-ins without an email", async () => 
   ).rejects.toThrow();
 
   expect(events()).toContainEqual({
+    step: "event",
     message: "An account was created",
     userId: user.id,
   });
   expect(events()).toContainEqual({
+    step: "event",
     message: "Someone signed in",
     userId: user.id,
   });
   expect(console.warn).toHaveBeenCalledWith({
+    step: "warning",
     message: "A sign-in failed",
     reason: "INVALID_EMAIL_OR_PASSWORD",
   });
@@ -180,6 +186,7 @@ it("sums up every run of the scheduled jobs", async () => {
   await createTestOrder(db);
   await runScheduledJobs(db, { doku: null } as never);
   expect(events().at(-1)).toEqual({
+    step: "event",
     message: "The scheduled jobs ran",
     due: 1,
     expired: 1,

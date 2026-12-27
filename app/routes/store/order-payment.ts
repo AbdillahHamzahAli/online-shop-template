@@ -3,6 +3,7 @@ import type { ActionResult } from "~/lib/form";
 import { startPayment } from "~/lib/payments/start-payment.server";
 import { configContext, dbContext } from "~/lib/server/context.server";
 import { requireUuid } from "~/lib/server/params.server";
+import { logRefusal } from "~/lib/server/log.server";
 import type { Route } from "./+types/order-payment";
 
 /** For whoever opens this address by hand or reloads it. */
@@ -18,7 +19,10 @@ export async function action({
   const orderId = requireUuid(params.orderId);
   const { doku, storeUrl } = context.get(configContext);
   if (!doku) {
-    return { ok: false, formError: "Payment is not open yet. Contact the store." };
+    return logRefusal({
+      ok: false,
+      formError: "Payment is not open yet. Contact the store.",
+    });
   }
 
   const db = context.get(dbContext);
@@ -31,12 +35,12 @@ export async function action({
       // The order page shows what happened to it.
       return redirect(`/orders/${orderId}`);
     case "timeUp":
-      return { ok: false, formError: "The time to pay is over." };
+      return logRefusal({ ok: false, formError: "The time to pay is over." });
     case "unavailable":
-      return {
+      return logRefusal({
         ok: false,
         formError:
           "The payment page cannot be opened yet. Try again in a moment.",
-      };
+      });
   }
 }

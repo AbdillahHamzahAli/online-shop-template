@@ -13,6 +13,7 @@ import {
   Outlet,
   useMatch,
 } from "react-router";
+import { ErrorCode } from "~/components/error-code";
 import { UserMenu } from "~/components/admin/user-menu";
 import { buttonVariants } from "~/components/ui/button";
 import {
@@ -157,6 +158,7 @@ function AdminError({ error }: { error: unknown }) {
       <div className="flex flex-col gap-1">
         <h1 className="text-2xl font-semibold">{title}</h1>
         <p className="text-muted-foreground">{description}</p>
+        <ErrorCode error={error} />
       </div>
       <Link
         to={link.to}

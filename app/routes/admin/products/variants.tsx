@@ -12,6 +12,7 @@ import {
 import { type ActionResult, parseForm } from "~/lib/form";
 import { dbContext } from "~/lib/server/context.server";
 import { requireUuid } from "~/lib/server/params.server";
+import { logRefusal } from "~/lib/server/log.server";
 import type { Route } from "./+types/variants";
 
 export async function loader({ params, context }: Route.LoaderArgs) {
@@ -32,17 +33,17 @@ export async function action({
   const { data } = form;
   switch (data.intent) {
     case "set-options":
-      return setOptionNames(db, productId, data.optionNames);
+      return logRefusal(setOptionNames(db, productId, data.optionNames));
     case "create":
-      return createVariant(db, productId, data);
+      return logRefusal(createVariant(db, productId, data));
     case "update":
-      return updateVariant(db, productId, data.variantId, data);
+      return logRefusal(updateVariant(db, productId, data.variantId, data));
     case "adjust-stock": {
       const delta = data.direction === "add" ? data.quantity : -data.quantity;
-      return adjustStock(db, productId, data.variantId, delta);
+      return logRefusal(adjustStock(db, productId, data.variantId, delta));
     }
     case "delete":
-      return deleteVariant(db, productId, data.variantId);
+      return logRefusal(deleteVariant(db, productId, data.variantId));
   }
 }
 

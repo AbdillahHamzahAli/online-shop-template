@@ -29,6 +29,7 @@ import {
 } from "~/lib/payments/refunds.server";
 import { adminContext, dbContext } from "~/lib/server/context.server";
 import { requireUuid } from "~/lib/server/params.server";
+import { logRefusal } from "~/lib/server/log.server";
 import type { Route } from "./+types/order";
 
 export async function loader({ params, context }: Route.LoaderArgs) {
@@ -51,23 +52,29 @@ export async function action({
   const { data } = form;
   switch (data.intent) {
     case "process":
-      return startProcessing(db, orderId);
+      return logRefusal(startProcessing(db, orderId));
     case "ship":
-      return shipOrder(db, orderId, data.trackingNumber);
+      return logRefusal(shipOrder(db, orderId, data.trackingNumber));
     case "correct-tracking":
-      return correctTrackingNumber(db, orderId, data.trackingNumber);
+      return logRefusal(
+        correctTrackingNumber(db, orderId, data.trackingNumber),
+      );
     case "complete":
-      return completeOrder(db, orderId);
+      return logRefusal(completeOrder(db, orderId));
     case "cancel":
-      return cancelOrder(db, orderId);
+      return logRefusal(cancelOrder(db, orderId));
     case "refund": {
       const { intent: _, ...input } = data;
-      return createRefund(db, orderId, context.get(adminContext).id, input);
+      return logRefusal(
+        createRefund(db, orderId, context.get(adminContext).id, input),
+      );
     }
     case "complete-refund":
-      return completeRefund(db, orderId, data.refundId, data.reference);
+      return logRefusal(
+        completeRefund(db, orderId, data.refundId, data.reference),
+      );
     case "fail-refund":
-      return failRefund(db, orderId, data.refundId);
+      return logRefusal(failRefund(db, orderId, data.refundId));
   }
 }
 

@@ -85,6 +85,7 @@ it("only warns about requests that were refused", () => {
   logRequestError(new ErrorResponseImpl(405, "Not Allowed", null), request);
   expect(console.error).not.toHaveBeenCalled();
   expect(console.warn).toHaveBeenCalledWith({
+    step: "warning",
     message: "A request was refused",
     method: "GET",
     path: "/wp-login.php",

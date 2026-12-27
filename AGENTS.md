@@ -159,7 +159,11 @@ Payment code is in `app/lib/payments/`. Documentation: https://developers.doku.c
 - Every change to an order, payment, refund, account, or the catalog logs one event. Add one when you add such a change.
 - Inside a transaction, use `transact(db, ...)` instead of `db.transaction`, and log with `onCommit(tx, () => logEvent(...))` (`app/lib/server/transaction.server.ts`), so nothing is logged that was rolled back.
 - Keep the message the same every time and put what differs in the fields: `logError("DOKU refused a request", { path, status }, error)`. Use the same field names everywhere: `orderNumber`, `invoiceNumber`, `paymentId`, `refundId`, `requestId`, `productId`, `variantId`, `sku`, `voucherCode`, `r2Key`.
-- `requireAdmin` adds `adminId` to everything that is logged below `/admin`.
+- `traceRequest` (`app/lib/server/trace-request.server.ts`) wraps every request in `workers/app.ts`. Everything a request logs has the same `traceId`, a `step` (`request`, `validation`, `query`, `event`, `response`, `warning`, or `error`), and an `actor`. Scheduled jobs use `withTrace`. Images and `/__manifest` are only logged when they fail.
+- `requireAdmin` sets the `actor` to the admin. Before that, a visitor of `/admin` or `/api` is `unknown`.
+- `parseForm` logs whether a form is valid. Wrap what an action returns after that in `logRefusal`, so the log shows why a valid form was still refused. Messages of a form must never repeat what was typed.
+- `createDb` logs every query that changes data, and other queries when they fail or take 500 ms or more, always without the values. Never put a value in the text of a query, such as with `sql.raw`.
+- An error page shows `ErrorCode`: the first 8 characters of the `traceId` of the failed request.
 - Never log personal data (email, name, phone, address, bank account number) or an `order.id`: whoever knows that ID can open the order. Log `orderNumber` instead.
 - React Router's errors go through `handleError` in `app/entry.server.tsx`, and Better Auth's through its `logger` option. Errors in the browser arrive through `reportBrowserError` at `/api/browser-errors`.
 - Workers Logs keeps everything for at most 7 days. What must last longer belongs in the database.

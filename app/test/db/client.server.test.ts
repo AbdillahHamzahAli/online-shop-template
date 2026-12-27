@@ -4,6 +4,7 @@ import { PGLiteSocketServer } from "@electric-sql/pglite-socket";
 import { sql } from "drizzle-orm";
 import { afterAll, afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest";
 import { createDb } from "~/db/client.server";
+import { withTrace } from "~/lib/server/trace.server";
 
 const DATABASE_PORT = 54_391;
 let database: PGLiteSocketServer;
@@ -82,5 +83,50 @@ it("does not repeat a query that failed", async () => {
     withDb((db) => db.execute(sql`select 1 / 0`)),
   ).rejects.toThrow("Failed query");
   expect(connections).toBe(1);
-  expect(console.warn).not.toHaveBeenCalled();
+  expect(console.warn).toHaveBeenCalledExactlyOnceWith(
+    expect.objectContaining({
+      step: "query",
+      message: "Query failed",
+      ok: false,
+      error: expect.objectContaining({ code: "22012" }),
+    }),
+  );
+});
+
+it("logs what each change did, but never its values", async () => {
+  const log = vi.spyOn(console, "log").mockImplementation(() => {});
+  await withTrace({ type: "guest" }, () =>
+    withDb(async (db) => {
+      await db.execute(sql`create table "person" ("name" text unique)`);
+      await db.transaction(async (tx) => {
+        await tx.execute(sql`insert into "person" values (${"Budi"}), (${"Ani"})`);
+        await tx.execute(sql`select * from "person" for update`);
+      });
+      await db.execute(sql`delete from "person" where "name" = ${"Budi"}`);
+      await db.execute(sql`insert into "person" values (${"Ani"})`).catch(() => {});
+    }),
+  );
+  // The test database takes one connection at a time, so it may be busy first.
+  const logs = [...log.mock.calls, ...vi.mocked(console.warn).mock.calls]
+    .map(([entry]) => entry)
+    .filter(({ step }) => step === "query");
+  expect(logs).toMatchObject([
+    { operation: "create" },
+    { operation: "insert", table: "person", ok: true, rows: 2 },
+    { operation: "commit" },
+    {
+      step: "query",
+      message: "Query finished",
+      actor: { type: "guest" },
+      operation: "delete",
+      table: "person",
+      sql: 'delete from "person" where "name" = $1',
+      ok: true,
+      rows: 1,
+      durationMs: expect.any(Number),
+    },
+    { operation: "insert", ok: false, error: { code: "23505" } },
+  ]);
+  expect(new Set(logs.map(({ traceId }) => traceId)).size).toBe(1);
+  expect(JSON.stringify(logs)).not.toMatch(/Budi|Ani/);
 });

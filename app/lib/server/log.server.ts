@@ -1,5 +1,5 @@
-import { AsyncLocalStorage } from "node:async_hooks";
 import { isRouteErrorResponse } from "react-router";
+import { getTrace } from "./trace.server";
 
 /** What to search a log by. Never personal data, and never an `order.id`. */
 type Fields = Record<
@@ -7,11 +7,37 @@ type Fields = Record<
   string | number | boolean | string[] | null | undefined
 >;
 
-const sharedFields = new AsyncLocalStorage<Fields>();
+/** Together, the steps with the same `traceId` tell the story of a request. */
+type Step =
+  | "request"
+  | "validation"
+  | "query"
+  | "event"
+  | "response"
+  | "warning"
+  | "error";
 
-/** Add fields to everything that is logged while `run` is busy. */
-export function withLogFields<T>(fields: Fields, run: () => T): T {
-  return sharedFields.run({ ...sharedFields.getStore(), ...fields }, run);
+/** Everything is logged through this, so all logs have the same form. */
+export function logStep(
+  step: Step,
+  message: string,
+  fields: Record<string, unknown> = {},
+  level: "log" | "warn" | "error" = "log",
+) {
+  const trace = getTrace();
+  const entry = {
+    traceId: trace?.id,
+    step,
+    message: withoutParams(message),
+    actor: trace?.actor,
+    ...fields,
+  };
+  // A field without a value would only be noise.
+  console[level](
+    Object.fromEntries(
+      Object.entries(entry).filter(([, value]) => value !== undefined),
+    ),
+  );
 }
 
 /**
@@ -19,7 +45,7 @@ export function withLogFields<T>(fields: Fields, run: () => T): T {
  * transaction, call it through `onCommit`.
  */
 export function logEvent(message: string, fields: Fields = {}) {
-  console.log({ message, ...sharedFields.getStore(), ...fields });
+  logStep("event", message, fields);
 }
 
 /**
@@ -28,28 +54,59 @@ export function logEvent(message: string, fields: Fields = {}) {
  * Issues reports everything that is logged here.
  */
 export function logError(message: string, fields: Fields = {}, error?: unknown) {
-  console.error({
-    message: withoutParams(message),
-    ...sharedFields.getStore(),
-    ...fields,
-    ...(error !== undefined && { error: describeError(error) }),
-  });
+  logStep(
+    "error",
+    message,
+    { ...fields, ...(error !== undefined && { error: describeError(error) }) },
+    "error",
+  );
 }
 
 /** Log something unusual that nobody has to act on. */
 export function logWarning(message: string, fields: Fields = {}) {
-  console.warn({
-    message: withoutParams(message),
-    ...sharedFields.getStore(),
-    ...fields,
-  });
+  logStep("warning", message, fields, "warn");
+}
+
+type Refusal = { formError?: string; fieldErrors?: Record<string, string[]> };
+
+/** Log whether what was sent is valid: the messages, never what was typed. */
+export function logValidation(refusal?: Refusal) {
+  if (refusal) {
+    logStep("validation", "Validation failed", {
+      ok: false,
+      errors: describeRefusal(refusal),
+    });
+  } else {
+    logStep("validation", "Validation passed", { ok: true });
+  }
+}
+
+/**
+ * Log why valid input was still refused, such as a voucher that is used up.
+ * Wrap the result of an action in it.
+ */
+export async function logRefusal<T extends { ok: boolean } & Refusal>(
+  result: T | Promise<T>,
+): Promise<T> {
+  const settled = await result;
+  if (!settled.ok) {
+    logStep("validation", "The change was refused", {
+      ok: false,
+      errors: describeRefusal(settled),
+    });
+  }
+  return settled;
+}
+
+function describeRefusal({ formError, fieldErrors }: Refusal) {
+  return { ...fieldErrors, ...(formError && { form: [formError] }) };
 }
 
 /** Log an error that React Router caught while it answered a request. */
 export function logRequestError(error: unknown, request: Request) {
   const fields = {
     method: request.method,
-    path: withoutIds(new URL(request.url).pathname),
+    path: readPath(request),
   };
   if (!isRouteErrorResponse(error)) {
     logError("A request failed", fields, error);
@@ -92,7 +149,7 @@ type ErrorDescription = {
 /** Causes of causes that are still described; an error can be its own cause. */
 const MAX_CAUSES = 3;
 
-function describeError(error: unknown, causes = MAX_CAUSES): ErrorDescription {
+export function describeError(error: unknown, causes = MAX_CAUSES): ErrorDescription {
   if (!(error instanceof Error)) {
     return { name: typeof error, message: withoutParams(String(error)) };
   }
@@ -137,8 +194,18 @@ function withoutParams(message: string): string {
   return message.replace(
     /(Failed query: )([\s\S]*?)\nparams: [\s\S]*/,
     (_, start: string, query: string) =>
-      start + (query.length > 200 ? `${query.slice(0, 200)}...` : query),
+      start + shorten(query, 200),
   );
+}
+
+export function shorten(text: string, length: number): string {
+  return text.length > length ? `${text.slice(0, length)}...` : text;
+}
+
+/** The path of a page, also when the browser only asked for its data. */
+export function readPath(request: Request): string {
+  const { pathname } = new URL(request.url);
+  return withoutIds(pathname.replace(/(?<=\/)_\.data$|\.data$/, ""));
 }
 
 /** Whoever knows the ID of an order can open it. */

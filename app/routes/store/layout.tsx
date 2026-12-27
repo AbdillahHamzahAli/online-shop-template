@@ -4,6 +4,7 @@ import {
   Outlet,
   type ShouldRevalidateFunctionArgs,
 } from "react-router";
+import { ErrorCode } from "~/components/error-code";
 import { StoreShell } from "~/components/store/store-shell";
 import { buttonVariants } from "~/components/ui/button";
 import { countCartUnits } from "~/lib/cart/cart.server";
@@ -52,6 +53,7 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
           {title}
         </h1>
         <p className="max-w-prose">{advice}</p>
+        <ErrorCode error={error} />
         <Link
           to="/products"
           className={cn(buttonVariants({ size: "lg" }), "h-11 px-5")}

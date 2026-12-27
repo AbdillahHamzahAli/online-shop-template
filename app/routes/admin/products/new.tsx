@@ -7,6 +7,7 @@ import { listCategories } from "~/lib/catalog/categories.server";
 import { createProduct, productForm } from "~/lib/catalog/products.server";
 import { parseForm } from "~/lib/form";
 import { dbContext } from "~/lib/server/context.server";
+import { logRefusal } from "~/lib/server/log.server";
 import type { Route } from "./+types/new";
 
 export async function loader({ context }: Route.LoaderArgs) {
@@ -16,7 +17,9 @@ export async function loader({ context }: Route.LoaderArgs) {
 export async function action({ request, context }: Route.ActionArgs) {
   const form = parseForm(productForm, await request.formData());
   if (!form.ok) return form;
-  const result = await createProduct(context.get(dbContext), form.data);
+  const result = await logRefusal(
+    createProduct(context.get(dbContext), form.data),
+  );
   return result.ok ? redirect(`/admin/products/${result.productId}`) : result;
 }
 

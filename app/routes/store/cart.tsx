@@ -11,6 +11,7 @@ import { readCartId, serializeCartId } from "~/lib/cart/cart-cookie.server";
 import { cartActionSchema } from "~/lib/cart/cart-form.server";
 import { keepPageWhenOffline } from "~/lib/connection";
 import { configContext, dbContext } from "~/lib/server/context.server";
+import { logRefusal } from "~/lib/server/log.server";
 import { type ActionResult, parseForm } from "~/lib/form";
 import { formatRupiah } from "~/lib/format";
 import { cn } from "~/lib/utils";
@@ -34,16 +35,18 @@ export async function action({ request, context }: Route.ActionArgs) {
 
   switch (form.data.intent) {
     case "add": {
-      const added = await addToCart(db, cartId, form.data);
+      const added = await logRefusal(addToCart(db, cartId, form.data));
       if (!added.ok) return respond(added);
       // Also when the cart is not new, so that a used cart does not run out.
       const cookie = await serializeCartId(added.cartId, config);
       return respond({ ok: true }, { "Set-Cookie": cookie });
     }
     case "set-quantity":
-      return respond(await setQuantity(db, cartId, form.data));
+      return respond(await logRefusal(setQuantity(db, cartId, form.data)));
     case "remove":
-      return respond(await removeFromCart(db, cartId, form.data.variantId));
+      return respond(
+        await logRefusal(removeFromCart(db, cartId, form.data.variantId)),
+      );
   }
 }
 

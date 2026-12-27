@@ -1,6 +1,6 @@
 import { data, type MiddlewareFunction, redirect } from "react-router";
 import { adminContext, authContext } from "~/lib/server/context.server";
-import { withLogFields } from "~/lib/server/log.server";
+import { setActor } from "~/lib/server/trace.server";
 import { hasAdminRole } from "./auth.server";
 
 /**
@@ -27,5 +27,6 @@ export const requireAdmin: MiddlewareFunction<Response> = async (
   }
   context.set(adminContext, session.user);
   // So the log shows who made each change.
-  return withLogFields({ adminId: session.user.id }, next);
+  setActor({ type: "admin", id: session.user.id });
+  return next();
 };

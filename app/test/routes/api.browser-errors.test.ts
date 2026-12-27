@@ -33,6 +33,7 @@ async function send(
 it("logs what went wrong and on which page", async () => {
   expect(await send(report)).toBe(204);
   expect(console.warn).toHaveBeenCalledExactlyOnceWith({
+    step: "warning",
     message: "An error happened in the browser",
     page: "/products",
     errorName: "TypeError",

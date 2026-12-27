@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import { parseForm } from "~/lib/form";
 
@@ -39,6 +39,25 @@ describe("parseForm", () => {
       ok: false,
       fieldErrors: { name: ["Enter a name"], tags: ["Enter a tag"] },
     });
+  });
+
+  it("logs what is wrong, but not what was typed", () => {
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    parseForm(schema, form(["name", ""], ["price", "secret"]));
+    parseForm(schema, form(["name", "Budi"], ["price", "1"]));
+    expect(log.mock.calls).toEqual([
+      [
+        {
+          step: "validation",
+          message: "Validation failed",
+          ok: false,
+          errors: { name: ["Enter a name"], price: [expect.any(String)] },
+        },
+      ],
+      [{ step: "validation", message: "Validation passed", ok: true }],
+    ]);
+    expect(JSON.stringify(log.mock.calls)).not.toMatch(/secret|Budi/);
+    log.mockRestore();
   });
 
   it("reports an error about the whole form as formError", () => {
