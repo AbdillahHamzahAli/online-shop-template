@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { Button } from "~/components/ui/button";
 import { Input } from "~/components/ui/input";
+import { OrderCard } from "./order-card";
 
 /** Guests have no account, so this link is their only way back to the order. */
 export function SaveLink({ link }: { link: string }) {
@@ -18,13 +19,12 @@ export function SaveLink({ link }: { link: string }) {
   }
 
   return (
-    <section className="flex max-w-xl flex-col gap-3 border border-foreground p-5">
-      <h2 className="text-lg font-semibold">Save the link to this order</h2>
+    <OrderCard title="Save the link to this order">
       <p>
         You can only open this order again with this link. Do not share it,
         because the page shows your address.
       </p>
-      <div className="flex gap-3">
+      <div className="flex w-full gap-3">
         <Input
           ref={inputRef}
           readOnly
@@ -40,6 +40,6 @@ export function SaveLink({ link }: { link: string }) {
       <p role="status" className="text-sm empty:hidden">
         {message}
       </p>
-    </section>
+    </OrderCard>
   );
 }

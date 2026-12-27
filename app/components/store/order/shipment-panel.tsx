@@ -2,6 +2,7 @@ import { courierName } from "~/lib/orders/courier-name";
 import type { OrderDetails } from "~/lib/orders/queries.server";
 import { useTracking } from "~/lib/orders/use-tracking";
 import type { Tracking } from "~/lib/shipping/tracking.server";
+import { OrderCard } from "./order-card";
 
 /** Courier, tracking number, and progress, on the page of a sent order. */
 export function ShipmentPanel({ order }: { order: OrderDetails }) {
@@ -14,16 +15,7 @@ export function ShipmentPanel({ order }: { order: OrderDetails }) {
     enabled: isOnItsWay,
   });
   return (
-    <section
-      aria-labelledby="shipment-title"
-      className="flex max-w-2xl flex-col gap-6"
-    >
-      <h2
-        id="shipment-title"
-        className="text-2xl font-semibold tracking-tight font-stretch-expanded"
-      >
-        Shipping
-      </h2>
+    <OrderCard title="Shipping">
       <dl className="flex flex-wrap gap-x-12 gap-y-4">
         <div>
           <dt className="text-sm text-muted-foreground">Courier</dt>
@@ -39,14 +31,14 @@ export function ShipmentPanel({ order }: { order: OrderDetails }) {
         </div>
       </dl>
       {isOnItsWay && <Progress tracking={tracking} />}
-    </section>
+    </OrderCard>
   );
 }
 
 function Progress({ tracking }: { tracking: Tracking | undefined }) {
   if (tracking?.state !== "found") {
     return (
-      <p role="status" className="max-w-prose">
+      <p role="status">
         {describeMissing(tracking)}
       </p>
     );

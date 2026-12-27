@@ -5,6 +5,7 @@ import type { ActionResult } from "~/lib/form";
 import { formatRupiah } from "~/lib/format";
 import type { OrderDetails } from "~/lib/orders/queries.server";
 import { formatWib } from "~/lib/payments/wib";
+import { OrderCard } from "./order-card";
 
 const REFRESH_MS = 10_000;
 const MAX_REFRESHES = 60;
@@ -27,17 +28,17 @@ export function PaymentPanel({
   const isTimeUp = order.expiresAt.getTime() <= Date.now();
   useOrderRefresh(order.id);
 
+  const canPay = !isTimeUp && isPaymentOpen;
+
   return (
-    <section
-      aria-labelledby="payment-title"
-      className="flex max-w-prose flex-col items-start gap-4 border border-foreground p-5 md:p-8"
+    <OrderCard
+      title="Payment"
+      remark={
+        canPay
+          ? "Already paid? This page updates by itself once we receive your payment."
+          : undefined
+      }
     >
-      <h2
-        id="payment-title"
-        className="text-2xl font-semibold tracking-tight font-stretch-expanded"
-      >
-        Payment
-      </h2>
       {isTimeUp ? (
         <p>
           The time to pay is over. If you have already paid, this order will be
@@ -54,11 +55,14 @@ export function PaymentPanel({
             </time>
             . After that, the order is cancelled automatically.
           </p>
-          <fetcher.Form method="post" action={`/orders/${order.id}/pay`}>
+          <fetcher.Form
+            method="post"
+            action={`/orders/${order.id}/pay`}
+            className="w-full"
+          >
             <Button
               type="submit"
-              size="lg"
-              className="h-11 px-5"
+              className="h-12 w-full text-base"
               disabled={fetcher.state !== "idle"}
             >
               {fetcher.state === "idle"
@@ -71,13 +75,9 @@ export function PaymentPanel({
               {error}
             </p>
           )}
-          <p className="text-sm">
-            Already paid? This page updates by itself once we receive your
-            payment.
-          </p>
         </>
       )}
-    </section>
+    </OrderCard>
   );
 }
 
