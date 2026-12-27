@@ -7,7 +7,7 @@ import { cloudflare } from "@cloudflare/vite-plugin";
 // Find every dependency at startup. Otherwise the dev server finds some only
 // when a page first opens, and then reloads while the page is in use.
 const optimizeDeps = {
-  entries: ["app/**/*.{ts,tsx}", "!app/**/*.test.{ts,tsx}", "!app/test/**"],
+  entries: ["app/**/*.{ts,tsx}", "!app/test/**"],
 };
 
 export default defineConfig({

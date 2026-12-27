@@ -154,7 +154,7 @@ Payment code is in `app/lib/payments/`. Documentation: https://developers.doku.c
 
 ## Tests
 
-Put tests in `app/**/*.test.ts` or `.test.tsx`. Vitest runs on Node, not the Workers runtime, so Cloudflare bindings are unavailable and must be mocked.
+Put tests in `app/test/`, in the same place as the code in `app/`: `app/lib/format.ts` is tested by `app/test/lib/format.test.ts`. Import the code through `~/`. The files directly in `app/test/` are shared helpers. Vitest runs on Node, not the Workers runtime, so Cloudflare bindings are unavailable and must be mocked.
 
 For code that uses the database, `createTestDb()` from `~/test/db.server` returns an empty, migrated, in-memory PostgreSQL (PGlite) typed as `Db`. It is one connection, as is `db:local`: inside `db.transaction`, use only `tx`, because a query on `db` would wait forever.
 
