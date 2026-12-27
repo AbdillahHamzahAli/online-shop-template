@@ -129,9 +129,16 @@ function readFrames(stack: string, message: string): string {
     .join("\n");
 }
 
-/** Drizzle ends its messages with the query parameters, such as an address. */
+/**
+ * Drizzle ends its messages with the query parameters, such as an address. The
+ * query itself can be very long, and its start is enough to recognize it.
+ */
 function withoutParams(message: string): string {
-  return message.replace(/(Failed query: [\s\S]*?)\nparams: [\s\S]*/, "$1");
+  return message.replace(
+    /(Failed query: )([\s\S]*?)\nparams: [\s\S]*/,
+    (_, start: string, query: string) =>
+      start + (query.length > 200 ? `${query.slice(0, 200)}...` : query),
+  );
 }
 
 /** Whoever knows the ID of an order can open it. */

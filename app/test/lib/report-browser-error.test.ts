@@ -34,6 +34,7 @@ it("stops after a few different errors", () => {
 
 it("skips what the server logged, extensions, and things that are no error", () => {
   report(new Error("Unexpected Server Error"));
+  report(new Error("Failed query: select 1\nparams: secret"));
   report({ status: 404, statusText: "", internal: false, data: null });
   report(undefined);
   const foreign = new Error("Not ours");

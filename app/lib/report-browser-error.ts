@@ -10,6 +10,8 @@ export function reportBrowserError(error: unknown) {
   if (isRouteErrorResponse(error) || !(error instanceof Error)) return;
   const { name, message, stack } = error;
   if (message === "Unexpected Server Error") return;
+  // In development, the server does send them with details.
+  if (message.startsWith("Failed query: ")) return;
   // Not our code.
   if (stack?.includes("-extension://")) return;
 
