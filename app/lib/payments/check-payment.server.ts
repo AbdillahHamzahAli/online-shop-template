@@ -2,6 +2,7 @@ import { and, eq, isNotNull } from "drizzle-orm";
 import type { Db } from "~/db/client.server";
 import { payment } from "~/db/schema";
 import type { DokuConfig } from "~/lib/server/config.server";
+import { transact } from "~/lib/server/transaction.server";
 import { checkPayment } from "./doku.server";
 import { settlePayment } from "./settle-payment.server";
 
@@ -20,7 +21,7 @@ export async function settleIfPaid(
   const check = await checkPayment(doku, payment.invoiceNumber);
   if (check.status === "unknown") throw new Error("DOKU gave no answer");
   if (check.status === "unpaid") return false;
-  const settled = await db.transaction((tx) =>
+  const settled = await transact(db, (tx) =>
     settlePayment(tx, payment, check),
   );
   if (settled === "wrongAmount") {

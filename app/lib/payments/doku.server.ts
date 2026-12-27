@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { DokuConfig } from "~/lib/server/config.server";
+import { logError } from "~/lib/server/log.server";
 import { signRequest } from "./signature.server";
 import { fromDokuDate } from "./wib";
 
@@ -48,13 +49,13 @@ export async function createCheckoutPage(
     // According to the documentation, 409 carries the answer to an earlier
     // request with the same ID. The sandbox answers 400 without it.
     if (!response.ok && response.status !== 409) {
-      await logRefusal(path, response);
+      await logRefusal(response, { path, requestId });
       return null;
     }
     const { payment } = checkoutSchema.parse(await response.json()).response;
     return { url: payment.url, expiresAt: payment.expired_date };
   } catch (error) {
-    console.error(`DOKU ${path} failed`, error);
+    logError("DOKU gave no usable answer", { path, requestId }, error);
     return null;
   }
 }
@@ -74,7 +75,7 @@ export async function checkPayment(
   try {
     const response = await callDoku(config, path, crypto.randomUUID());
     if (!response.ok) {
-      const message = await logRefusal(path, response);
+      const message = await logRefusal(response, { path, invoiceNumber });
       // A 404 can also come from a proxy or a wrong address. Only DOKU itself
       // can tell that it does not know the invoice.
       return response.status === 404 && isDataNotFound(message)
@@ -89,7 +90,7 @@ export async function checkPayment(
       ? { status: "paid", amount: order.amount, channel: channel?.id }
       : { status: "unpaid" };
   } catch (error) {
-    console.error(`DOKU ${path} failed`, error);
+    logError("DOKU gave no usable answer", { path, invoiceNumber }, error);
     return { status: "unknown" };
   }
 }
@@ -141,8 +142,12 @@ async function callDoku(
   });
 }
 
-async function logRefusal(path: string, response: Response) {
+async function logRefusal(response: Response, fields: Record<string, string>) {
   const message = await response.text();
-  console.error(`DOKU ${path} answered ${response.status}`, message);
+  logError("DOKU refused a request", {
+    ...fields,
+    status: response.status,
+    answer: message.slice(0, 500),
+  });
   return message;
 }

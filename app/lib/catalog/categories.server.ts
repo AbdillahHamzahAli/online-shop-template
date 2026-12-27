@@ -4,6 +4,7 @@ import type { Db } from "~/db/client.server";
 import { category, product } from "~/db/schema";
 import type { ActionResult } from "~/lib/form";
 import { isUniqueViolation } from "~/lib/server/db-errors.server";
+import { logEvent } from "~/lib/server/log.server";
 
 const maxLength = "Use at most 200 characters.";
 
@@ -47,7 +48,11 @@ export async function createCategory(
   input: CategoryInput,
 ): Promise<ActionResult> {
   try {
-    await db.insert(category).values(input);
+    const [{ id }] = await db
+      .insert(category)
+      .values(input)
+      .returning({ id: category.id });
+    logEvent("A category was created", { categoryId: id, ...input });
   } catch (error) {
     return slugTaken(error);
   }
@@ -68,6 +73,7 @@ export async function updateCategory(
     if (updated.length === 0) {
       return { ok: false, formError: "This category no longer exists." };
     }
+    logEvent("A category was changed", { categoryId, ...input });
   } catch (error) {
     return slugTaken(error);
   }
@@ -79,7 +85,11 @@ export async function deleteCategory(
   db: Db,
   categoryId: string,
 ): Promise<ActionResult> {
-  await db.delete(category).where(eq(category.id, categoryId));
+  const [deleted] = await db
+    .delete(category)
+    .where(eq(category.id, categoryId))
+    .returning({ name: category.name });
+  if (deleted) logEvent("A category was deleted", { categoryId, ...deleted });
   return { ok: true, message: "Category deleted" };
 }
 

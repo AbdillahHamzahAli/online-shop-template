@@ -7,6 +7,8 @@ import {
 import type { Db } from "~/db/client.server";
 import { productImage, productVariant } from "~/db/schema";
 import type { ActionResult } from "~/lib/form";
+import { logError, logEvent } from "~/lib/server/log.server";
+import { onCommit, transact } from "~/lib/server/transaction.server";
 import { lockProduct } from "./lock-product.server";
 
 /** The accepted formats: file extension in the R2 key and content type. */
@@ -127,8 +129,9 @@ async function storeImage(
       httpMetadata: { contentType: contentTypes[extension] },
     });
     await appendImage(db, productId, r2Key);
+    logEvent("An image was uploaded", { productId, r2Key });
   } catch (error) {
-    console.error(`Could not store image ${r2Key}`, error);
+    logError("Could not store an image", { r2Key }, error);
     // The connection can break after the commit; then the row does exist.
     if (await hasImageRow(db, r2Key)) return;
     await deleteObject(bucket, r2Key);
@@ -168,7 +171,7 @@ export function updateImage(
   },
 ): Promise<ActionResult> {
   const { productId, imageId, alt, variantId } = input;
-  return db.transaction(async (tx) => {
+  return transact(db, async (tx) => {
     // Keeps the variant from being deleted between the check and the update.
     await lockProduct(tx, productId);
     if (variantId) {
@@ -191,9 +194,11 @@ export function updateImage(
       .set({ alt, variantId })
       .where(isImageOf(productId, imageId))
       .returning({ id: productImage.id });
-    return updated.length > 0
-      ? { ok: true, message: "Image saved" }
-      : imageNotFound;
+    if (updated.length === 0) return imageNotFound;
+    onCommit(tx, () =>
+      logEvent("An image was changed", { productId, imageId, alt, variantId }),
+    );
+    return { ok: true, message: "Image saved" };
   });
 }
 
@@ -206,7 +211,7 @@ export function moveImage(
   input: { productId: string; imageId: string; position: number },
 ): Promise<ActionResult> {
   const { productId, imageId, position } = input;
-  return db.transaction(async (tx) => {
+  return transact(db, async (tx) => {
     await lockProduct(tx, productId);
     const images = await tx
       .select({ id: productImage.id, position: productImage.position })
@@ -226,6 +231,9 @@ export function moveImage(
         .where(isImageOf(productId, image.id));
     }
     const place = reordered.indexOf(moved) + 1;
+    onCommit(tx, () =>
+      logEvent("An image was moved", { productId, imageId, position: place }),
+    );
     return {
       ok: true,
       message: `Image moved to position ${place} of ${images.length}`,
@@ -243,6 +251,7 @@ export async function deleteImage(
     .where(isImageOf(productId, imageId))
     .returning({ r2Key: productImage.r2Key });
   if (!deleted) return imageNotFound;
+  logEvent("An image was deleted", { productId, imageId, ...deleted });
   await deleteObject(bucket, deleted.r2Key);
   return { ok: true, message: "Image deleted" };
 }
@@ -271,6 +280,6 @@ async function deleteObject(bucket: R2Bucket, r2Key: string) {
   try {
     await bucket.delete(r2Key);
   } catch (error) {
-    console.error(`Could not delete the R2 object ${r2Key}`, error);
+    logError("Could not delete an image from R2", { r2Key }, error);
   }
 }

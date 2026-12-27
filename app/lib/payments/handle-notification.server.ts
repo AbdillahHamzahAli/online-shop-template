@@ -3,6 +3,7 @@ import type { z } from "zod";
 import type { Db } from "~/db/client.server";
 import { payment, paymentNotification } from "~/db/schema";
 import { lockOrder } from "~/lib/orders/move-order.server";
+import { transact } from "~/lib/server/transaction.server";
 import type { transactionSchema } from "./doku.server";
 import { settlePayment } from "./settle-payment.server";
 
@@ -26,7 +27,7 @@ export function handleNotification(
   { requestId, payload, transaction: received }: Notification,
 ): Promise<NotificationResult> {
   const { order, transaction, channel } = received;
-  return db.transaction(async (tx) => {
+  return transact(db, async (tx) => {
     const [target] = await tx
       .select({ id: payment.id, orderId: payment.orderId })
       .from(payment)

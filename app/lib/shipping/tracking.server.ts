@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { Config } from "~/lib/server/config.server";
+import { logError } from "~/lib/server/log.server";
 import { callRajaOngkir } from "./rajaongkir.server";
 
 export type Parcel = {
@@ -128,7 +129,7 @@ async function readCache(key: string): Promise<Tracking | undefined> {
     const response = await edgeCache().match(key);
     return response && ((await response.json()) as Tracking);
   } catch (error) {
-    console.error("Could not read the tracking cache", error);
+    logError("Could not read the tracking cache", {}, error);
   }
 }
 
@@ -141,6 +142,6 @@ async function writeCache(key: string, tracking: Tracking) {
       }),
     );
   } catch (error) {
-    console.error("Could not write the tracking cache", error);
+    logError("Could not write the tracking cache", {}, error);
   }
 }

@@ -4,6 +4,8 @@ import { product, productVariant } from "~/db/schema";
 import type { ActionResult } from "~/lib/form";
 import { formatNumber } from "~/lib/format";
 import { isUniqueViolation } from "~/lib/server/db-errors.server";
+import { describeChanges, logEvent } from "~/lib/server/log.server";
+import { onCommit, transact } from "~/lib/server/transaction.server";
 import { lockProduct, type Tx } from "./lock-product.server";
 
 /** Largest value of a PostgreSQL `integer`, the type of stock and weight. */
@@ -46,7 +48,7 @@ export function setOptionNames(
   productId: string,
   optionNames: string[],
 ): Promise<ActionResult> {
-  return db.transaction(async (tx) => {
+  return transact(db, async (tx) => {
     if (!(await lockProduct(tx, productId))) return productGone;
     if (
       await tx.$count(productVariant, eq(productVariant.productId, productId))
@@ -59,6 +61,9 @@ export function setOptionNames(
       .update(product)
       .set({ optionNames })
       .where(eq(product.id, productId));
+    onCommit(tx, () =>
+      logEvent("The options of a product changed", { productId, optionNames }),
+    );
     return { ok: true, message: "Options saved" };
   });
 }
@@ -69,7 +74,7 @@ export async function createVariant(
   input: VariantInput & { stock: number },
 ): Promise<ActionResult> {
   try {
-    return await db.transaction(async (tx) => {
+    return await transact(db, async (tx) => {
       const locked = await lockProduct(tx, productId);
       if (!locked) return productGone;
       if (!isCurrentForm(input, locked.optionNames)) return optionsChanged;
@@ -81,6 +86,10 @@ export async function createVariant(
         options: buildOptions(input, siblings),
         stock: input.stock,
       });
+      const { sku, price, stock } = input;
+      onCommit(tx, () =>
+        logEvent("A variant was created", { productId, sku, price, stock }),
+      );
       return {
         ok: true,
         message: input.optionNames.length
@@ -101,7 +110,7 @@ export async function updateVariant(
   input: VariantInput,
 ): Promise<ActionResult> {
   try {
-    return await db.transaction(async (tx) => {
+    return await transact(db, async (tx) => {
       const locked = await lockProduct(tx, productId);
       if (!locked) return productGone;
       if (!isCurrentForm(input, locked.optionNames)) return optionsChanged;
@@ -119,6 +128,14 @@ export async function updateVariant(
         .update(productVariant)
         .set({ ...columns(input), options })
         .where(isVariant(productId, variantId));
+      onCommit(tx, () =>
+        logEvent("A variant was changed", {
+          productId,
+          variantId,
+          sku: input.sku,
+          changes: describeChanges(current, { ...columns(input), options }),
+        }),
+      );
       return { ok: true, message: "Variant saved" };
     });
   } catch (error) {
@@ -132,7 +149,7 @@ export function deleteVariant(
   productId: string,
   variantId: string,
 ): Promise<ActionResult> {
-  return db.transaction(async (tx) => {
+  return transact(db, async (tx) => {
     const locked = await lockProduct(tx, productId);
     if (!locked) return productGone;
     const variants = await listVariants(tx, productId);
@@ -141,6 +158,12 @@ export function deleteVariant(
       return failure(lastActiveMessage);
     }
     await tx.delete(productVariant).where(isVariant(productId, variantId));
+    if (current) {
+      const { sku } = current;
+      onCommit(tx, () =>
+        logEvent("A variant was deleted", { productId, variantId, sku }),
+      );
+    }
     return { ok: true, message: "Variant deleted" };
   });
 }
@@ -168,8 +191,14 @@ export async function adjustStock(
           : lte(productVariant.stock, MAX_INTEGER - delta),
       ),
     )
-    .returning({ stock: productVariant.stock });
+    .returning({ sku: productVariant.sku, stock: productVariant.stock });
   if (updated) {
+    logEvent("The stock of a variant changed", {
+      productId,
+      variantId,
+      delta,
+      ...updated,
+    });
     return {
       ok: true,
       message: `${delta < 0 ? "Removed" : "Added"} ${quantity}. Stock is now ${formatNumber(updated.stock)}.`,

@@ -1,5 +1,6 @@
 import { data, type MiddlewareFunction, redirect } from "react-router";
 import { adminContext, authContext } from "~/lib/server/context.server";
+import { withLogFields } from "~/lib/server/log.server";
 import { hasAdminRole } from "./auth.server";
 
 /**
@@ -8,11 +9,10 @@ import { hasAdminRole } from "./auth.server";
  * The route also needs a `loader`. Without one, React Router can navigate in
  * the browser without calling the server, and this never runs.
  */
-export const requireAdmin: MiddlewareFunction<Response> = async ({
-  request,
-  url,
-  context,
-}) => {
+export const requireAdmin: MiddlewareFunction<Response> = async (
+  { request, url, context },
+  next,
+) => {
   const session = await context
     .get(authContext)
     .api.getSession({ headers: request.headers });
@@ -26,4 +26,6 @@ export const requireAdmin: MiddlewareFunction<Response> = async ({
     throw data(null, { status: 403, statusText: "Forbidden" });
   }
   context.set(adminContext, session.user);
+  // So the log shows who made each change.
+  return withLogFields({ adminId: session.user.id }, next);
 };

@@ -12,6 +12,8 @@ import type { Tx } from "~/lib/catalog/lock-product.server";
 import { formatRupiah } from "~/lib/format";
 import { moveOrder } from "~/lib/orders/move-order.server";
 import type { RajaOngkirConfig } from "~/lib/server/config.server";
+import { logEvent } from "~/lib/server/log.server";
+import { onCommit, transact } from "~/lib/server/transaction.server";
 import {
   type Destination,
   findRates,
@@ -66,7 +68,7 @@ export async function placeOrder(
   if (!shipping.ok) return shipping;
 
   try {
-    return await db.transaction((tx) =>
+    return await transact(db, (tx) =>
       createOrder(tx, cartId, input, { ...shipping, weightGrams }),
     );
   } catch (error) {
@@ -147,10 +149,11 @@ async function createOrder(
   }
 
   const now = new Date();
+  const orderNumber = createOrderNumber(now);
   const { id: destinationId, label: _, ...place } = destination;
   await tx.insert(order).values({
     id: orderId,
-    orderNumber: createOrderNumber(now),
+    orderNumber,
     customerEmail: email,
     recipientName: input.recipientName,
     phone: input.phone,
@@ -173,6 +176,16 @@ async function createOrder(
     .insert(orderItem)
     .values(items.map(({ weightGrams: _, ...item }) => ({ ...item, orderId })));
   await tx.delete(cartItem).where(eq(cartItem.cartId, cartId));
+  onCommit(tx, () =>
+    logEvent("An order was placed", {
+      orderNumber,
+      total,
+      discount,
+      voucherCode: voucher?.code,
+      units: items.reduce((sum, { quantity }) => sum + quantity, 0),
+      courier: rate.courier,
+    }),
+  );
   // There is nothing to pay, so no payment would ever confirm it.
   if (total === 0) await moveOrder(tx, orderId, "paid");
   return { ok: true, orderId };

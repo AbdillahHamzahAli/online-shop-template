@@ -1,6 +1,7 @@
 import { data } from "react-router";
 import { checkOrderPayment } from "~/lib/payments/check-payment.server";
 import { configContext, dbContext } from "~/lib/server/context.server";
+import { logError } from "~/lib/server/log.server";
 import { requireUuid } from "~/lib/server/params.server";
 import type { Route } from "./+types/order-payment-check";
 
@@ -16,7 +17,7 @@ export async function action({ params, context }: Route.ActionArgs) {
     await checkOrderPayment(context.get(dbContext), doku, orderId);
   } catch (error) {
     // The page asks again, and so does the scheduled job.
-    console.error(`Order ${orderId}: the payment could not be checked`, error);
+    logError("The payment of an order could not be checked", {}, error);
   }
   return new Response(null, { status: 204 });
 }

@@ -2,6 +2,8 @@ import { and, eq, ne } from "drizzle-orm";
 import { payment } from "~/db/schema";
 import type { Tx } from "~/lib/catalog/lock-product.server";
 import { lockOrder, moveOrder } from "~/lib/orders/move-order.server";
+import { logError, logEvent } from "~/lib/server/log.server";
+import { onCommit } from "~/lib/server/transaction.server";
 
 export type SettleResult = "settled" | "already" | "wrongAmount";
 
@@ -18,7 +20,11 @@ export async function settlePayment(
   // Orders are locked before anything else that belongs to them.
   await lockOrder(tx, orderId);
   const [current] = await tx
-    .select({ status: payment.status, amount: payment.amount })
+    .select({
+      status: payment.status,
+      amount: payment.amount,
+      invoiceNumber: payment.invoiceNumber,
+    })
     .from(payment)
     .where(eq(payment.id, id));
   if (current.status === "paid") return "already";
@@ -28,9 +34,15 @@ export async function settlePayment(
     .update(payment)
     .set({ status: "paid", paidAt: new Date(), channel: received.channel })
     .where(and(eq(payment.id, id), ne(payment.status, "paid")));
+  const fields = { paymentId: id, invoiceNumber: current.invoiceNumber };
+  onCommit(tx, () =>
+    logEvent("A payment was received", { ...fields, ...received }),
+  );
   const moved = await moveOrder(tx, orderId, "paid");
   if (moved !== "moved") {
-    console.error(`Payment ${id} needs a refund: its order was not payable`);
+    onCommit(tx, () =>
+      logError("A refund is due: the order was not payable any more", fields),
+    );
   }
   return "settled";
 }

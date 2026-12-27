@@ -5,6 +5,8 @@ import { order, voucher } from "~/db/schema";
 import type { ActionResult } from "~/lib/form";
 import { fromWibInput } from "~/lib/payments/wib";
 import { isUniqueViolation } from "~/lib/server/db-errors.server";
+import { describeChanges, logEvent } from "~/lib/server/log.server";
+import { onCommit, transact } from "~/lib/server/transaction.server";
 
 // `abort` keeps the checks on the whole form from running on invalid fields.
 
@@ -157,6 +159,11 @@ export async function createVoucher(
 ): Promise<ActionResult> {
   try {
     await db.insert(voucher).values(input);
+    logEvent("A voucher was created", {
+      voucherCode: input.code,
+      type: input.type,
+      value: input.value,
+    });
   } catch (error) {
     return codeTaken(error);
   }
@@ -170,10 +177,10 @@ export async function updateVoucher(
   input: VoucherInput,
 ): Promise<ActionResult> {
   try {
-    return await db.transaction(async (tx): Promise<ActionResult> => {
+    return await transact(db, async (tx): Promise<ActionResult> => {
       // Locked, so no checkout can use the voucher between check and update.
       const [current] = await tx
-        .select({ usedCount: voucher.usedCount })
+        .select()
         .from(voucher)
         .where(eq(voucher.id, voucherId))
         .for("update");
@@ -188,6 +195,12 @@ export async function updateVoucher(
         };
       }
       await tx.update(voucher).set(input).where(eq(voucher.id, voucherId));
+      onCommit(tx, () =>
+        logEvent("A voucher was changed", {
+          voucherCode: input.code,
+          changes: describeChanges(current, input),
+        }),
+      );
       return { ok: true, message: "Voucher saved" };
     });
   } catch (error) {
@@ -204,8 +217,12 @@ export async function setVoucherActive(
     .update(voucher)
     .set({ isActive })
     .where(eq(voucher.id, voucherId))
-    .returning({ id: voucher.id });
+    .returning({ code: voucher.code });
   if (updated.length === 0) return missing;
+  logEvent("A voucher was switched on or off", {
+    voucherCode: updated[0].code,
+    isActive,
+  });
   return {
     ok: true,
     message: isActive ? "Voucher activated" : "Voucher deactivated",
@@ -219,7 +236,7 @@ export async function deleteVoucher(
 ): Promise<ActionResult> {
   // One statement: a checkout that is using the voucher right now holds its row
   // and raises `used_count`, which is then checked again.
-  await db
+  const [deleted] = await db
     .delete(voucher)
     .where(
       and(
@@ -227,7 +244,9 @@ export async function deleteVoucher(
         eq(voucher.usedCount, 0),
         notExists(ordersWithVoucher(db)),
       ),
-    );
+    )
+    .returning({ code: voucher.code });
+  if (deleted) logEvent("A voucher was deleted", { voucherCode: deleted.code });
   const [kept] = await db
     .select({ id: voucher.id })
     .from(voucher)

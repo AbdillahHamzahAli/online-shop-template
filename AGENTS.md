@@ -153,6 +153,17 @@ Payment code is in `app/lib/payments/`. Documentation: https://developers.doku.c
 - Use the color tokens from `app/app.css` (`bg-primary`, `text-muted-foreground`), not raw colors such as `bg-blue-500`.
 - Tailwind 4 is configured in `app/app.css`; there is no `tailwind.config`.
 
+## Logging
+
+- Log on the server only through `app/lib/server/log.server.ts`, never with `console`: `logEvent` for what happened as it should, `logWarning` for what nobody has to act on, and `logError` for failures. Cloudflare Issues reports every `logError`.
+- Every change to an order, payment, refund, account, or the catalog logs one event. Add one when you add such a change.
+- Inside a transaction, use `transact(db, ...)` instead of `db.transaction`, and log with `onCommit(tx, () => logEvent(...))` (`app/lib/server/transaction.server.ts`), so nothing is logged that was rolled back.
+- Keep the message the same every time and put what differs in the fields: `logError("DOKU refused a request", { path, status }, error)`. Use the same field names everywhere: `orderNumber`, `invoiceNumber`, `paymentId`, `refundId`, `requestId`, `productId`, `variantId`, `sku`, `voucherCode`, `r2Key`.
+- `requireAdmin` adds `adminId` to everything that is logged below `/admin`.
+- Never log personal data (email, name, phone, address, bank account number) or an `order.id`: whoever knows that ID can open the order. Log `orderNumber` instead.
+- React Router's errors go through `handleError` in `app/entry.server.tsx`, and Better Auth's through its `logger` option. Errors in the browser arrive through `reportBrowserError` at `/api/browser-errors`.
+- Workers Logs keeps everything for at most 7 days. What must last longer belongs in the database.
+
 ## Tests
 
 Put tests in `app/test/`, in the same place as the code in `app/`: `app/lib/format.ts` is tested by `app/test/lib/format.test.ts`. Import the code through `~/`. The files directly in `app/test/` are shared helpers. Vitest runs on Node, not the Workers runtime, so Cloudflare bindings are unavailable and must be mocked.

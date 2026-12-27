@@ -1,6 +1,8 @@
 import { asc, eq, sql } from "drizzle-orm";
 import { order, orderItem, productVariant, voucher } from "~/db/schema";
 import type { Tx } from "~/lib/catalog/lock-product.server";
+import { logEvent } from "~/lib/server/log.server";
+import { onCommit } from "~/lib/server/transaction.server";
 import { canMove, type OrderStatus } from "./status";
 
 /**
@@ -35,6 +37,13 @@ export async function moveOrder(
   if (to === "cancelled" || to === "expired") {
     await giveBack(tx, orderId, current.voucherId);
   }
+  onCommit(tx, () =>
+    logEvent("The status of an order changed", {
+      orderNumber: current.orderNumber,
+      from: current.status,
+      to,
+    }),
+  );
   return "moved";
 }
 
@@ -42,6 +51,7 @@ export async function moveOrder(
 export async function lockOrder(tx: Tx, orderId: string) {
   const [locked] = await tx
     .select({
+      orderNumber: order.orderNumber,
       status: order.status,
       voucherId: order.voucherId,
       total: order.total,

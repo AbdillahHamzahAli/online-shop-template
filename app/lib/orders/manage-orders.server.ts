@@ -2,6 +2,8 @@ import { and, eq } from "drizzle-orm";
 import type { Db } from "~/db/client.server";
 import { order, payment } from "~/db/schema";
 import type { ActionResult } from "~/lib/form";
+import { logEvent } from "~/lib/server/log.server";
+import { onCommit, transact } from "~/lib/server/transaction.server";
 import { possibleActions } from "./actions";
 import { lockOrder, type MoveResult, moveOrder } from "./move-order.server";
 
@@ -21,7 +23,8 @@ export function startProcessing(
   db: Db,
   orderId: string,
 ): Promise<ActionResult> {
-  return db.transaction(
+  return transact(
+    db,
     async (tx) =>
       moveFailure(await moveOrder(tx, orderId, "processing")) ?? {
         ok: true,
@@ -35,7 +38,7 @@ export function shipOrder(
   orderId: string,
   trackingNumber: string,
 ): Promise<ActionResult> {
-  return db.transaction(async (tx) => {
+  return transact(db, async (tx) => {
     const result = await moveOrder(tx, orderId, "shipped");
     const failure = moveFailure(result);
     if (failure) return failure;
@@ -65,7 +68,7 @@ export function correctTrackingNumber(
   orderId: string,
   trackingNumber: string,
 ): Promise<ActionResult> {
-  return db.transaction(async (tx) => {
+  return transact(db, async (tx) => {
     const current = await lockOrder(tx, orderId);
     if (!current) return orderGone;
     if (!possibleActions(current.status).correctTracking) return orderChanged;
@@ -73,12 +76,18 @@ export function correctTrackingNumber(
       .update(order)
       .set({ trackingNumber })
       .where(eq(order.id, orderId));
+    onCommit(tx, () =>
+      logEvent("The tracking number of an order was corrected", {
+        orderNumber: current.orderNumber,
+      }),
+    );
     return { ok: true, message: "Tracking number saved" };
   });
 }
 
 export function completeOrder(db: Db, orderId: string): Promise<ActionResult> {
-  return db.transaction(
+  return transact(
+    db,
     async (tx) =>
       moveFailure(await moveOrder(tx, orderId, "completed")) ?? {
         ok: true,
@@ -89,7 +98,7 @@ export function completeOrder(db: Db, orderId: string): Promise<ActionResult> {
 
 /** Gives the stock back. Money that was paid is refunded separately. */
 export function cancelOrder(db: Db, orderId: string): Promise<ActionResult> {
-  return db.transaction(async (tx) => {
+  return transact(db, async (tx) => {
     const failure = moveFailure(await moveOrder(tx, orderId, "cancelled"));
     if (failure) return failure;
     const paidPayments = await tx.$count(

@@ -3,6 +3,8 @@ import type { Db } from "~/db/client.server";
 import { order, payment } from "~/db/schema";
 import { moveOrder } from "~/lib/orders/move-order.server";
 import type { Config } from "~/lib/server/config.server";
+import { logError } from "~/lib/server/log.server";
+import { transact } from "~/lib/server/transaction.server";
 import { settleIfPaid } from "./check-payment.server";
 
 /**
@@ -11,6 +13,14 @@ import { settleIfPaid } from "./check-payment.server";
  */
 const GRACE_MS = 10 * 60_000;
 
+/** How many orders were due, and what became of them. */
+type ExpirySummary = {
+  due: number;
+  expired: number;
+  paid: number;
+  failed: number;
+};
+
 /**
  * Expires unpaid orders whose time is up. Also closes payments that were still
  * open when their order was cancelled, in case the shopper paid after all.
@@ -18,10 +28,11 @@ const GRACE_MS = 10 * 60_000;
 export async function expireOrders(
   db: Db,
   { doku }: Pick<Config, "doku">,
-): Promise<void> {
+): Promise<ExpirySummary> {
   const due = await db
     .select({
       orderId: order.id,
+      orderNumber: order.orderNumber,
       payment: {
         id: payment.id,
         orderId: payment.orderId,
@@ -41,19 +52,23 @@ export async function expireOrders(
     )
     .orderBy(asc(order.expiresAt));
 
-  for (const { orderId, payment } of due) {
+  const summary = { due: due.length, expired: 0, paid: 0, failed: 0 };
+  for (const { orderId, orderNumber, payment } of due) {
     try {
       const isPaid = payment !== null && (await settleIfPaid(db, doku, payment));
       if (!isPaid) await expireOrder(db, orderId);
+      summary[isPaid ? "paid" : "expired"]++;
     } catch (error) {
       // The next run tries again.
-      console.error(`Order ${orderId} could not be expired`, error);
+      logError("An order could not be expired", { orderNumber }, error);
+      summary.failed++;
     }
   }
+  return summary;
 }
 
 async function expireOrder(db: Db, orderId: string) {
-  await db.transaction(async (tx) => {
+  await transact(db, async (tx) => {
     // Refused when the order was paid or cancelled in the meantime. The payment
     // is then no longer pending, or it is closed below.
     await moveOrder(tx, orderId, "expired");

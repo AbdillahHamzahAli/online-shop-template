@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { RajaOngkirConfig } from "~/lib/server/config.server";
+import { logError } from "~/lib/server/log.server";
 
 const TIMEOUT_MS = 10_000;
 const envelope = z.object({ data: z.unknown() });
@@ -45,9 +46,13 @@ export async function callRajaOngkir<S extends z.ZodType>(
     ) {
       return { ok: false, reason: "notFound" };
     }
-    console.error(`RajaOngkir ${path} answered ${response.status}`, message);
+    logError("RajaOngkir refused a request", {
+      path,
+      status: response.status,
+      answer: message.slice(0, 500),
+    });
   } catch (error) {
-    console.error(`RajaOngkir ${path} failed`, error);
+    logError("RajaOngkir gave no usable answer", { path }, error);
   }
   return { ok: false, reason: "unavailable" };
 }

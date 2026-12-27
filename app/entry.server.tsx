@@ -1,7 +1,14 @@
-import type { EntryContext } from "react-router";
+import type { EntryContext, HandleErrorFunction } from "react-router";
 import { ServerRouter } from "react-router";
 import { isbot } from "isbot";
 import { renderToReadableStream } from "react-dom/server";
+import { logRequestError } from "~/lib/server/log.server";
+
+/** Without this, React Router logs errors with everything in them. */
+export const handleError: HandleErrorFunction = (error, { request }) => {
+	// The visitor left, so nothing went wrong here.
+	if (!request.signal.aborted) logRequestError(error, request);
+};
 
 export default async function handleRequest(
 	request: Request,
@@ -21,7 +28,7 @@ export default async function handleRequest(
 				// errors encountered during initial shell rendering since they'll
 				// reject and get logged in handleDocumentRequest.
 				if (shellRendered) {
-					console.error(error);
+					logRequestError(error, request);
 				}
 			},
 		},

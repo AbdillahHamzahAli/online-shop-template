@@ -8,6 +8,8 @@ export default defineConfig({
     compatibilityDate: "2026-12-17",
     observability: {
       enabled: true,
+      // Searches and form values do not belong in logs and traces.
+      redactQueryString: true,
       logs: { enabled: true },
       traces: { enabled: true, headSamplingRate: 0.05 },
       issues: { enabled: true },
@@ -22,6 +24,11 @@ export default defineConfig({
         dev: { remote: Boolean(process.env.CLOUDFLARE_API_TOKEN) },
       }),
       JOBS: bindings.queue({ name: "toko-online-jobs" }),
+      // Anyone can report browser errors, so each address gets a few a minute.
+      BROWSER_ERROR_LIMIT: bindings.rateLimit({
+        namespace: "1001",
+        simple: { limit: 20, period: 60 },
+      }),
       BETTER_AUTH_SECRET: bindings.secret(),
       BETTER_AUTH_URL: bindings.secret(),
 

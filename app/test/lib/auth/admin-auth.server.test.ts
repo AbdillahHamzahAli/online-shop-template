@@ -1,11 +1,12 @@
 import { eq } from "drizzle-orm";
 import { RouterContextProvider } from "react-router";
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import type { Db } from "~/db/client.server";
 import { user } from "~/db/schema";
 import { requireAdmin } from "~/lib/auth/admin-auth.server";
 import { type Auth, createAuth } from "~/lib/auth/auth.server";
 import { adminContext, authContext } from "~/lib/server/context.server";
+import { logEvent } from "~/lib/server/log.server";
 import { createTestDb } from "~/test/db.server";
 
 let db: Db;
@@ -46,7 +47,10 @@ async function runGuard(cookie?: string) {
       params: {},
       context,
     },
-    async () => new Response(),
+    async () => {
+      logEvent("Something changed");
+      return new Response();
+    },
   );
   return context;
 }
@@ -82,5 +86,15 @@ describe("requireAdmin", () => {
     const email = `${role.length}@accepted.test`;
     const context = await runGuard(await signUp(email, role));
     expect(context.get(adminContext).email).toBe(email);
+  });
+
+  it("adds the admin to what is logged for the request", async () => {
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    const context = await runGuard(await signUp("log@example.test", "admin"));
+    expect(log).toHaveBeenLastCalledWith({
+      message: "Something changed",
+      adminId: context.get(adminContext).id,
+    });
+    log.mockRestore();
   });
 });

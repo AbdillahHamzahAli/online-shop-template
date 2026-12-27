@@ -3,6 +3,7 @@ import type { Db } from "~/db/client.server";
 import { order, payment } from "~/db/schema";
 import { lockOrder } from "~/lib/orders/move-order.server";
 import type { Config, DokuConfig } from "~/lib/server/config.server";
+import { logEvent } from "~/lib/server/log.server";
 import { createCheckoutPage } from "./doku.server";
 
 const MINUTE_MS = 60_000;
@@ -76,7 +77,15 @@ export async function startPayment(
         ),
       )
       .returning({ id: payment.id });
-    if (page && saved.length > 0) return { ok: true, url: page.url };
+    if (page && saved.length > 0) {
+      logEvent("A payment page was opened", {
+        orderNumber: open.order.orderNumber,
+        paymentId: id,
+        invoiceNumber: open.payment.invoiceNumber,
+        amount: open.payment.amount,
+      });
+      return { ok: true, url: page.url };
+    }
     // No page, or the payment was closed meanwhile: look at the order again.
   }
   return { ok: false, reason: "unavailable" };

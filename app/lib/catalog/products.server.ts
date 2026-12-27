@@ -19,6 +19,8 @@ import {
 } from "~/db/schema";
 import type { ActionResult } from "~/lib/form";
 import { isUniqueViolation } from "~/lib/server/db-errors.server";
+import { logError, logEvent } from "~/lib/server/log.server";
+import { onCommit, transact } from "~/lib/server/transaction.server";
 import { nameAndSlug } from "./categories.server";
 import { contains } from "./contains.server";
 import { lockProduct } from "./lock-product.server";
@@ -139,6 +141,7 @@ export async function createProduct(
       .insert(product)
       .values(input)
       .returning({ id: product.id });
+    logEvent("A product was created", productFields(created.id, input));
     return { ok: true, productId: created.id };
   } catch (error) {
     return describeWriteError(db, input, error);
@@ -157,10 +160,17 @@ export async function updateProduct(
       .where(eq(product.id, productId))
       .returning({ id: product.id });
     if (updated.length === 0) return productGone;
+    logEvent("A product was changed", productFields(productId, input));
   } catch (error) {
     return describeWriteError(db, input, error);
   }
   return { ok: true, message: "Product saved" };
+}
+
+/** Without the description, which can be long. */
+function productFields(productId: string, input: ProductInput) {
+  const { name, slug, categoryId } = input;
+  return { productId, name, slug, categoryId };
 }
 
 /** Rethrows any error that the admin cannot fix in the form. */
@@ -193,8 +203,9 @@ export function setProductStatus(
   productId: string,
   status: ProductStatus,
 ): Promise<ActionResult> {
-  return db.transaction(async (tx) => {
-    if (!(await lockProduct(tx, productId))) return productGone;
+  return transact(db, async (tx) => {
+    const current = await lockProduct(tx, productId);
+    if (!current) return productGone;
     if (status === "active") {
       const activeVariants = await tx.$count(
         productVariant,
@@ -211,6 +222,13 @@ export function setProductStatus(
       }
     }
     await tx.update(product).set({ status }).where(eq(product.id, productId));
+    onCommit(tx, () =>
+      logEvent("The status of a product changed", {
+        productId,
+        from: current.status,
+        to: status,
+      }),
+    );
     return { ok: true, message: statusMessages[status] };
   });
 }
@@ -227,7 +245,7 @@ export async function deleteProduct(
   bucket: Pick<R2Bucket, "delete">,
   productId: string,
 ): Promise<ActionResult> {
-  const imageKeys = await db.transaction(async (tx) => {
+  const imageKeys = await transact(db, async (tx) => {
     const row = await lockProduct(tx, productId);
     if (!row) return [];
     if (row.status !== "draft") return null;
@@ -236,6 +254,7 @@ export async function deleteProduct(
       .from(productImage)
       .where(eq(productImage.productId, productId));
     await tx.delete(product).where(eq(product.id, productId));
+    onCommit(tx, () => logEvent("A product was deleted", { productId }));
     return images.map((image) => image.r2Key);
   });
   if (!imageKeys) {
@@ -250,7 +269,11 @@ export async function deleteProduct(
       await bucket.delete(imageKeys);
     } catch (error) {
       // The product is gone; leftover files are only wasted storage.
-      console.error("Could not delete product images from R2", imageKeys, error);
+      logError(
+        "Could not delete the images of a product from R2",
+        { r2Keys: imageKeys },
+        error,
+      );
     }
   }
   return { ok: true, message: "Product deleted" };

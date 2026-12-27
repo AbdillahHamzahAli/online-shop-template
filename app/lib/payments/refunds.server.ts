@@ -10,6 +10,8 @@ import {
   hasUnrefundedPayment,
 } from "~/lib/orders/admin-orders.server";
 import { lockOrder, moveOrder } from "~/lib/orders/move-order.server";
+import { logEvent } from "~/lib/server/log.server";
+import { onCommit, transact } from "~/lib/server/transaction.server";
 
 // DOKU documents no refund API for Checkout payments, so an admin carries out
 // every refund by hand: in the DOKU dashboard (`online`) or from the store's
@@ -51,7 +53,7 @@ export async function createRefund(
   input: RefundInput,
 ): Promise<ActionResult> {
   try {
-    return await db.transaction((tx) =>
+    return await transact(db, (tx) =>
       reserveRefund(tx, orderId, adminId, input),
     );
   } catch {
@@ -126,7 +128,20 @@ async function reserveRefund(
       fieldErrors: { amount: [`Only ${left} is left to refund.`] },
     };
   }
-  await tx.insert(refund).values({ ...input, createdBy: adminId });
+  const [created] = await tx
+    .insert(refund)
+    .values({ ...input, createdBy: adminId })
+    .returning({ id: refund.id });
+  // Never the bank account, which is in `input` as well.
+  onCommit(tx, () =>
+    logEvent("A refund was recorded", {
+      orderNumber: current.orderNumber,
+      paymentId,
+      refundId: created.id,
+      amount,
+      method: input.method,
+    }),
+  );
   return recorded;
 }
 
@@ -140,13 +155,14 @@ export function completeRefund(
   refundId: string,
   reference: string,
 ): Promise<ActionResult> {
-  return db.transaction(async (tx) => {
-    if (!(await lockOrder(tx, orderId))) return orderGone;
+  return transact(db, async (tx) => {
+    const current = await lockOrder(tx, orderId);
+    if (!current) return orderGone;
     const [completed] = await tx
       .update(refund)
       .set({ status: "succeeded", reference, completedAt: new Date() })
       .where(and(isRefundOf(tx, orderId, refundId), isPending))
-      .returning({ id: refund.id });
+      .returning({ paymentId: refund.paymentId, amount: refund.amount });
     if (!completed) {
       const earlier = await findRefund(tx, orderId, refundId);
       if (!earlier) return refundGone;
@@ -154,6 +170,13 @@ export function completeRefund(
         ? { ok: true, message: "Refund completed" }
         : alreadyClosed(earlier.status);
     }
+    onCommit(tx, () =>
+      logEvent("A refund was completed", {
+        orderNumber: current.orderNumber,
+        refundId,
+        ...completed,
+      }),
+    );
 
     const [open] = await tx
       .select({ id: order.id })
@@ -167,7 +190,9 @@ export function completeRefund(
     if (open) return { ok: true, message: "Refund completed" };
     const moved = await moveOrder(tx, orderId, "refunded");
     if (moved !== "moved" && moved !== "already") {
-      throw new Error(`Order ${orderId} could not become refunded: ${moved}`);
+      throw new Error(
+        `Order ${current.orderNumber} could not become refunded: ${moved}`,
+      );
     }
     return { ok: true, message: "Refund completed. Everything was refunded." };
   });
@@ -179,8 +204,9 @@ export function failRefund(
   orderId: string,
   refundId: string,
 ): Promise<ActionResult> {
-  return db.transaction(async (tx) => {
-    if (!(await lockOrder(tx, orderId))) return orderGone;
+  return transact(db, async (tx) => {
+    const current = await lockOrder(tx, orderId);
+    if (!current) return orderGone;
     const [failed] = await tx
       .update(refund)
       .set({ status: "failed" })
@@ -193,6 +219,13 @@ export function failRefund(
           refundedAmount: sql`${payment.refundedAmount} - ${failed.amount}`,
         })
         .where(eq(payment.id, failed.paymentId));
+      onCommit(tx, () =>
+        logEvent("A refund was marked as failed", {
+          orderNumber: current.orderNumber,
+          refundId,
+          ...failed,
+        }),
+      );
     } else {
       const earlier = await findRefund(tx, orderId, refundId);
       if (!earlier) return refundGone;

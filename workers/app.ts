@@ -4,6 +4,7 @@ import { createAuth } from "~/lib/auth/auth.server";
 import { createConfig } from "~/lib/server/config.server";
 import {
   authContext,
+  browserErrorLimitContext,
   configContext,
   dbContext,
   imagesContext,
@@ -22,6 +23,7 @@ export default {
     const context = new RouterContextProvider();
     context.set(dbContext, db);
     context.set(imagesContext, env.PRODUCT_IMAGES);
+    context.set(browserErrorLimitContext, env.BROWSER_ERROR_LIMIT);
     context.set(configContext, createConfig(env));
     context.set(
       authContext,

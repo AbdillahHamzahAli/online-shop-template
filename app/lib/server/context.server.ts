@@ -11,5 +11,7 @@ export const authContext = createContext<Auth>();
 export const configContext = createContext<Config>();
 /** The PRODUCT_IMAGES R2 bucket. */
 export const imagesContext = createContext<R2Bucket>();
+/** Limits how many browser errors one address can report. */
+export const browserErrorLimitContext = createContext<RateLimit>();
 /** The signed-in admin. Only set below the `requireAdmin` middleware. */
 export const adminContext = createContext<AdminUser>();

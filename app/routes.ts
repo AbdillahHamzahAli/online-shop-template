@@ -23,6 +23,7 @@ export default [
   route("orders/:orderId/tracking", "routes/store/order-tracking.ts"),
   route("api/doku/notifications", "routes/api.doku.notifications.ts"),
   route("api/auth/*", "routes/api.auth.$.ts"),
+  route("api/browser-errors", "routes/api.browser-errors.ts"),
   route("api/health", "routes/api.health.ts"),
   route("images/*", "routes/images.$.ts"),
 

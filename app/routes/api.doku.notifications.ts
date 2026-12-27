@@ -3,6 +3,7 @@ import { transactionSchema } from "~/lib/payments/doku.server";
 import { handleNotification } from "~/lib/payments/handle-notification.server";
 import { isSignatureValid } from "~/lib/payments/signature.server";
 import { configContext, dbContext } from "~/lib/server/context.server";
+import { logError, logEvent, logWarning } from "~/lib/server/log.server";
 import type { Route } from "./+types/api.doku.notifications";
 
 const answer = (status: number) => new Response(null, { status });
@@ -14,7 +15,10 @@ export function loader() {
 /** DOKU reports payments here. It tries again later unless the answer is 2xx. */
 export async function action({ request, context }: Route.ActionArgs) {
   const { doku } = context.get(configContext);
-  if (!doku) return answer(503);
+  if (!doku) {
+    logWarning("A DOKU notification came while the keys are not set");
+    return answer(503);
+  }
 
   const requestId = request.headers.get("Request-Id") ?? "";
   // The signature covers the exact bytes, so they are only parsed after it.
@@ -30,22 +34,35 @@ export async function action({ request, context }: Route.ActionArgs) {
     },
     request.headers.get("Signature") ?? "",
   );
-  if (!isValid || !requestId || requestId.length > 128) return answer(401);
+  if (!isValid || !requestId || requestId.length > 128) {
+    logWarning("A DOKU notification was refused", {
+      reason: isValid ? "requestId" : "signature",
+    });
+    return answer(401);
+  }
 
   const payload = parseJson(new TextDecoder().decode(body));
   const parsed = transactionSchema.safeParse(payload);
   if (!parsed.success) {
-    console.error(`DOKU notification ${requestId} has an unknown format`);
+    logError("A DOKU notification has an unknown format", { requestId });
     return answer(400);
   }
 
+  const fields = {
+    requestId,
+    invoiceNumber: parsed.data.order.invoice_number,
+    status: parsed.data.transaction.status,
+  };
   const result = await handleNotification(context.get(dbContext), {
     requestId,
     payload,
     transaction: parsed.data,
   });
-  if (result === "handled") return answer(200);
-  console.error(`DOKU notification ${requestId} was not handled: ${result}`);
+  if (result === "handled") {
+    logEvent("A DOKU notification was handled", fields);
+    return answer(200);
+  }
+  logError("A DOKU notification was not handled", { ...fields, result });
   return answer(422);
 }
 
